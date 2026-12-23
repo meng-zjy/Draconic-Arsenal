@@ -1,0 +1,87 @@
+plugins {
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = mod_group_id
+version = mod_version
+base {
+    archivesName = mod_id
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    enableIdeaPrepareRuns = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            // Release dependencies contain SRG refmaps; the dev client uses Mojang names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            args '--username', 'DragonDeveloper'
+        }
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    // Keep tested release JARs outside run/mods so they are not loaded twice.
+    flatDir {
+        dirs 'libs'
+        content {
+            includeGroup 'local.mods'
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Remap release JARs for compilation and the development client.
+    implementation fg.deobf('local.mods:gunswithoutroses:1.20.1-2.6.3')
+    implementation fg.deobf('local.mods:gwrexpansions:1.2.9')
+    implementation fg.deobf('local.mods:saintsdragons:0.9.88+forge-1.20.1')
+    implementation fg.deobf('local.mods:geckolib-forge-1.20.1:4.8.4')
+    implementation fg.deobf('local.mods:cloth-config:11.1.136:forge')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_version: mod_version
+    ]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/mods.toml') {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes('Implementation-Version': mod_version)
+    finalizedBy 'reobfJar'
+}
+
+tasks.register('checkStormFlow', JavaExec) {
+    dependsOn testClasses
+    classpath = files(sourceSets.main.output, sourceSets.test.output)
+    mainClass = 'dev.draconicarsenal.StormFlowChecks'
+}
+tasks.named('check') {
+    dependsOn 'checkStormFlow'
+}

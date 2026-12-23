@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回霆 · 连续吐息试手</title>
+<style>
+:root{color-scheme:dark;--night:#171722;--sky:#363458;--mist:#a2c8de;--red:#ff817d;--sun:#ffda92;--paper:#f8f1e4;--rule:#a2c8de30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--paper);font:16px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(1080px,94%);margin:auto;padding:24px 0 34px}
+header,nav,.row,footer,.switch,.info,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,nav,footer,.info{justify-content:space-between}
+.crest{width:46px;height:46px;fill:var(--red)}
+h1{font:700 36px/1.2 STZhongsong,SimSun,serif;letter-spacing:3px;margin:0}
+header span{font-size:14px;color:var(--mist)}
+p{margin:0}button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--rule);border-radius:6px;background:transparent;color:var(--paper);padding:6px 15px;font-size:15px}
+button:hover{background:#a2c8de13}button:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+button[aria-pressed=true]{color:var(--night);background:var(--mist);font-weight:700;border-color:transparent}
+nav{margin:20px 0 12px}.controls,.switch{gap:8px}
+#demo{color:var(--sun);border-color:#ffda9260}
+.field{border:1px solid #a2c8de3d;border-radius:10px;overflow:hidden;background:#1e1e30}
+#stage{display:block;width:100%;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;background:var(--night)}
+#stage.running{cursor:none}
+#stage text{font:700 18px Consolas,monospace;text-anchor:middle}
+.info{padding:15px 20px;gap:16px;border-top:1px solid var(--rule)}
+.info p{flex:1;font-size:15px}
+#mode{font-size:18px;color:var(--sun);min-width:132px;font-weight:700}
+#marks{display:flex;align-items:center;gap:12px;font:700 18px Consolas,monospace;color:var(--red)}
+#marks b{border:1px solid #ff817d77;padding:5px 10px;border-radius:4px;min-width:56px;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 40px;padding:13px 20px 16px;border-top:1px solid var(--rule);font-size:14px}
+.stats label{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.stats span{color:var(--mist);font-variant-numeric:tabular-nums}
+progress{appearance:none;display:block;width:100%;height:6px;margin-top:8px;border:0;background:var(--sky)}
+progress::-webkit-progress-bar{background:var(--sky)}
+progress::-webkit-progress-value{background:var(--fill)}
+progress::-moz-progress-bar{background:var(--fill)}
+#charge{--fill:var(--red)}#supply{--fill:var(--mist)}
+#comparison{margin:0 20px 14px;padding-top:11px;border-top:1px solid var(--rule);font:14px/1.8 "Microsoft YaHei UI",sans-serif;color:var(--mist)}
+#comparison strong{display:inline-block;color:var(--sun);font-variant-numeric:tabular-nums}
+footer{margin-top:16px;font-size:14px;color:var(--mist)}
+footer .row{gap:10px}input{accent-color:var(--sun);width:120px;cursor:pointer}output{color:var(--sun);font:16px Consolas,monospace}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--rule);margin-top:16px;padding-top:14px}
+.guide p{font-size:14px;color:var(--mist)}.guide b{color:var(--paper);font-weight:500;font-size:16px;display:block;margin-bottom:4px}
+@media(max-width:720px){
+ main{padding:16px 0}header,nav,.info,footer{gap:10px}h1{font-size:25px}.crest{width:32px;height:32px}header .row{gap:6px}
+ header span,footer{font-size:12px}button{font-size:14px;padding:6px 10px}nav{margin:12px 0}
+ .info{padding:12px}.info p{flex-basis:100%;order:3;font-size:14px}#mode{font-size:16px}.guide{grid-template-columns:1fr;gap:10px}
+ #marks{gap:6px}#marks b{min-width:46px;font-size:16px}.controls,.switch{gap:5px}
+ .stats{grid-template-columns:1fr;gap:10px;padding:10px 12px;font-size:13px}#comparison{margin:0 12px 10px;font-size:13px}
+}
+</style>
+<main>
+<header>
+ <div class="row">
+  <svg class="crest" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 4h3v4h4v4h4l-2 4h-4v-3H4v-3H2zM30 4h-3v4h-4v4h-3l-2 4h7v-3h3v-3h2zM17 2h5l-7 15h6L10 31l4-11H9z"/></svg>
+  <h1>回霆</h1><span>连续吐息试手</span>
+ </div>
+ <span>网页版 · 仅模拟规则</span>
+</header>
+<nav aria-label="试手场景">
+ <div class="switch"><button id="one" aria-pressed="true">单体对照</button><button id="five" aria-pressed="false">五只排开</button><button id="two" aria-pressed="false">两只交叉</button></div>
+ <div class="controls"><button id="demo">▶ 看一遍</button><button id="reset">重置</button></div>
+</nav>
+<section class="field">
+ <svg id="stage" viewBox="0 0 1000 354" role="img" aria-label="按住右键或用手指拖动，移到另一只目标上并停稳可转移第二枚印记。">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1e1f38"/><stop offset=".62" stop-color="#444265"/><stop offset="1" stop-color="#363458"/></linearGradient>
+  <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#25273f"/><stop offset="1" stop-color="#171722"/></linearGradient>
+  <g id="spirit" shape-rendering="crispEdges">
+   <path d="M-34 -28h8v8h8v-5h10v-5H8v5h10v5h8v-8h8v19h-6v6h-5v18H13v7H6v6H-6v-6h-7v-7h-10V-3h-5v-6h-6z" fill="#171722" stroke="currentColor" stroke-width="2"/>
+   <path d="M-30 -21h5v6h9v-6h10v-5H6v5h10v6h9v-6h5v10h-9v5h-7v-5H7v6H-7v-6h-7v5h-7v-5h-9zM-19 6h6v5h7v6H6v-6h7V6h6v7h-6v6H5v5H-5v-5h-8v-6h-6z" fill="currentColor" opacity=".75"/>
+   <path fill="currentColor" d="M-16 -5h6v3h5v6h-8V1h-3zM16 -5h-6v3H5v6h8V1h3zM-3 7h6v6h-6z"/>
+  </g>
+  <g id="seal"><path d="M0 -8L7 0 0 8 -7 0Z" fill="#ff817d" stroke="#171722" stroke-width="2"/><path d="M0 -3L2 0 0 3 -2 0Z" fill="#f8f1e4"/></g>
+ </defs>
+ <g id="landscape" shape-rendering="crispEdges"></g>
+ <g id="beam" pointer-events="none"></g>
+ <g id="mobs" pointer-events="none"></g>
+ <g id="cursor" display="none" pointer-events="none">
+  <circle r="12" stroke="#f8f1e4" stroke-width="1.5" fill="none"/>
+  <path d="M0 -18v10M0 18v-10M-18 0h10M18 0h-10" stroke="#f8f1e4" stroke-width="2"/>
+  <circle id="progress" r="18" stroke="#ffda92" stroke-width="3" fill="none" transform="rotate(-90)" pathLength="1"/>
+ </g>
+ </svg>
+ <div class="info">
+  <strong id="mode"></strong>
+  <p id="hint"></p>
+  <div id="marks" aria-label="两枚印记"><b id="first"></b><b id="second"></b></div>
+ </div>
+ <div class="stats">
+  <div><label for="charge"><b id="phase">第二枚印记</b><span id="phaseText"></span></label><progress id="charge" value="0" max="1"></progress></div>
+  <div><label for="supply">殷雷息弹 · 试用<span id="fuelText"></span></label><progress id="supply" value="0" max="2"></progress></div>
+ </div>
+ <p id="comparison">同样的命中时间，A 累计掉血　<strong id="actual"></strong>　假设 A 是雷链上被直喷的一端　<span id="chainRef"></span>　始终只有一枚印　<span id="baseRef"></span></p>
+</section>
+<footer>
+ <div class="row"><label for="delay">叠印与换目标</label><input id="delay" type="range" min="100" max="600" step="50" value="200"><output for="delay" id="time">0.20 秒</output></div>
+ <p>按住右键或触屏拖动。松开保留结果。伤害和供能数值仅供试手。</p>
+</footer>
+<div class="guide">
+ <p><b>集中吐息　按住跟着 A</b>首命中挂一印，每秒造成 10 点伤害。双印重合后每秒提升到 16 点，持续命中每满 0.8 秒再落一道 8 点的单体殷雷。每枚殷雷息弹供能 2 秒，自动续上，松开保留余量。</p>
+ <p><b>雷链　从 A 扫向 E</b>碰到 A 就可以往 E 扫，在 E 身上停稳即可连线。沿途扫过也有伤害。直喷每秒 10 点，雷链每 0.5 秒对两端和沿途最多三只各造成 5 点伤害。</p>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const stage=$('stage'), red='#ff817d', sun='#ffda92', mist='#a2c8de', white='#f8f1e4';
+const label=i=>i===null?'—':'ABCDE'[i];
+let width,scene=1,units,age,start,end,candidate,elapsed,aim,hit,linkedTime,pulse;
+let playing=false,automatic=false,previewed=false,owner=null,last=0,runTime=0,frame=0;
+const baseRate=10,focusRate=16,boltPeriod=.8,boltDamage=8,chainPeriod=.5,chainDamage=5,cellSeconds=2;
+let dwell=Number($('delay').value)/1000;
+let focusTime,bolts,lastBolt,reference,baseTotal,referencePulse;
+const linked=()=>end!==null&&start!==end;
+const focused=()=>end!==null&&start===end;
+function background(){
+ const w=width;
+ let art='<rect width="100%" height="354" fill="url(#sky)"/>';
+ for(let i=0;i<55;i++)art+='<rect x="'+(i*247%w)+'" y="'+(i*i*11%123)+'" width="2" height="2" fill="'+mist+'" opacity=".45"/>';
+ art+='<path transform="translate('+Math.floor(w*.77)+' 44)" fill="'+mist+'" opacity=".75" d="M-9 -22h18v4h8v8h4v19h-5v8H9v4H-9v-4h-7V9h-5v-19h4v-8h8z"/>';
+ for(let n=0;n<3;n++){
+  let d='M0 270';
+  for(let x=0;x<=w+12;x+=12){
+   const y=118+n*41+35*Math.sin(.015*x+n*3)+11*Math.sin(.073*x+n)+6*Math.sin(.134*x);
+   d+='V'+Math.round(y/6)*6+'h12';
+  }
+  art+='<path d="'+d+'V270Z" fill="'+['#39395a','#30324f','#272943'][n]+'"/>';
+ }
+ art+='<rect y="242" width="100%" height="112" fill="url(#ground)"/>';
+ for(let i=0;i<36;i++)art+='<rect x="'+(i*223%w)+'" y="'+(246+i*37%105)+'" width="'+(i*7%29+8)+'" height="3" fill="'+mist+'" opacity=".10"/>';
+ $('landscape').innerHTML=art;
+}
+function position(){
+ const span=width*.38;
+ for(const u of units){
+  if(scene===1){u.x=width/2;u.y=174}
+  else if(scene===5){u.x=width*(.1+.2*u.id);u.y=174}
+  else{
+   const sign=u.id===0?-1:1;
+   u.x=width/2+sign*span*.86*Math.cos(age*1.35);
+   u.y=173+sign*22*Math.cos(age*1.35)+16*Math.sin(age*2.7);
+  }
+ }
+}
+function resize(){
+ width=Math.min(1000,Math.max(480,Math.round(stage.clientWidth*1.05)));
+ stage.setAttribute('viewBox','0 0 '+width+' 354');
+ background();position();render();
+}
+function reset(n){
+ stop();previewed=false;scene=n;age=0;start=end=hit=candidate=null;elapsed=linkedTime=pulse=0;aim=null;
+ focusTime=bolts=reference=baseTotal=referencePulse=0;lastBolt=-Infinity;
+ units=Array.from({length:n},(_,id)=>({id,hp:100,x:0,y:0}));
+ $('one').setAttribute('aria-pressed',n===1);$('comparison').hidden=n!==1;
+ $('five').setAttribute('aria-pressed',n===5);$('two').setAttribute('aria-pressed',n===2);
+ resize();
+}
+// Retain the current mark within a small tracking margin, even during an overlap.
+function pick(){
+ const dist=u=>Math.hypot(aim.x-u.x,aim.y-u.y);
+ const preferred=end??start;
+ if(preferred!==null&&units[preferred].hp>0&&dist(units[preferred])<=45)return preferred;
+ let best=null,radius=38;
+ for(const u of units)if(u.hp>0&&dist(u)<=radius){radius=dist(u);best=u.id}
+ return best;
+}
+function along(){
+ if(!linked())return [];
+ const a=units[start],b=units[end],dx=b.x-a.x,dy=b.y-a.y;
+ return units.filter(u=>{
+  if(u.id===start||u.id===end||u.hp<=0)return false;
+  const t=((u.x-a.x)*dx+(u.y-a.y)*dy)/(dx*dx+dy*dy||1);
+  return t>0&&t<1&&Math.hypot(u.x-a.x-t*dx,u.y-a.y-t*dy)<29;
+ }).slice(0,3).map(u=>u.id);
+}
+function damage(id,amount){
+ const hp=units[id].hp-amount;
+ units[id].hp=hp<1e-8?0:hp;
+}
+function sustain(dt){
+ if(dt<=0)return;
+ const onFocus=focused()&&hit===start;
+ if(hit!==null)damage(hit,(onFocus?focusRate:baseRate)*dt);
+ // Same direct-hit time and initial dwell for the stationary target comparisons.
+ if(scene===1&&hit!==null){
+  baseTotal+=baseRate*dt;reference+=baseRate*dt;
+  if(onFocus){
+   referencePulse+=dt;
+   if(referencePulse+1e-9>=chainPeriod){referencePulse-=chainPeriod;reference+=chainDamage}
+  }
+ }
+ if(onFocus){
+  focusTime+=dt;
+  if(focusTime+1e-9>=boltPeriod){
+   focusTime=Math.max(0,focusTime-boltPeriod);
+   damage(start,boltDamage);bolts++;lastBolt=age;
+  }
+ }
+ if(linked()){
+  linkedTime=hit===start||hit===end?3:Math.max(0,linkedTime-dt);
+  pulse+=dt;
+  if(pulse+1e-9>=chainPeriod){
+   pulse=Math.max(0,pulse-chainPeriod);
+   for(const id of [start,end,...along()])damage(id,chainDamage);
+  }
+  if(linkedTime<=1e-9){start=hit;end=candidate=null;elapsed=pulse=linkedTime=0}
+ }
+}
+function step(dt){
+ age+=dt;runTime+=dt;position();
+ if(automatic){
+  const t=scene===5?Math.min(1,Math.max(0,(runTime-.14)/1.1)):0;
+  aim={x:units[0].x+(units[scene-1].x-units[0].x)*t,y:units[0].y};
+ }
+ hit=pick();
+ if(start===null&&hit!==null)start=hit;
+ if(hit!==null&&hit!==end){
+  if(candidate!==hit){candidate=hit;elapsed=0}
+  // A frame may cross the threshold. Only its remainder gets the new effect.
+  const before=Math.min(dt,Math.max(0,dwell-elapsed));
+  elapsed+=before;
+  sustain(before);
+  if(elapsed+1e-9>=dwell&&units[hit].hp>0){
+   const wasLinked=linked();
+   end=hit;candidate=null;elapsed=focusTime=0;
+   if(!wasLinked||!linked())pulse=0;
+   linkedTime=linked()?3:0;
+  }
+  sustain(dt-before);
+ }else{candidate=null;elapsed=0;sustain(dt)}
+ if(start!==null&&(units[start].hp===0||(end!==null&&units[end].hp===0))){
+  start=[start,end].find(id=>id!==null&&units[id].hp>0)??null;
+  end=candidate=null;elapsed=pulse=linkedTime=focusTime=0;
+ }
+ if(hit!==null&&units[hit].hp===0)hit=null;
+}
+function render(){
+ const cross=along(),link=linked();
+ let line='';
+ if(link){
+  const a=units[start],b=units[end];
+  line='<path d="M'+a.x+' '+a.y+'L'+b.x+' '+b.y+'" stroke="'+red+'" stroke-width="9" opacity=".22"/><path d="M'+a.x+' '+a.y+'L'+b.x+' '+b.y+'" stroke="'+sun+'" stroke-width="3"/>';
+ }
+ if(playing&&aim){
+  line+='<path d="M'+(width/2-11)+' 354L'+aim.x+' '+aim.y+'L'+(width/2+11)+' 354Z" fill="'+red+'" opacity=".45"/>';
+  line+='<path d="M'+width/2+' 354L'+aim.x+' '+aim.y+'" stroke="'+red+'" stroke-width="3"/>';
+  $('cursor').setAttribute('transform','translate('+aim.x+' '+aim.y+')');
+  $('progress').setAttribute('stroke-dasharray',(candidate!==null?elapsed/dwell:focused()?focusTime/boltPeriod:0)+' 1');
+ }
+ $('cursor').setAttribute('display',playing?'inline':'none');
+ $('beam').innerHTML=line;
+ let sprites='';
+ const tracked=end??start;
+ for(const u of [...units].sort((a,b)=>Number(a.id===tracked)-Number(b.id===tracked))){
+  const marked=start===u.id||end===u.id;
+  const color=marked?red:cross.includes(u.id)?sun:hit===u.id?white:mist;
+  // Keep the tracked label directly above its sprite as the other passes.
+  const separation=scene===2?u.x-units[1-u.id].x:0;
+  const offset=scene===2&&u.id!==(tracked??0)?(separation<0?-1:1)*Math.max(0,82-Math.abs(separation)):0;
+  sprites+='<g transform="translate('+u.x+' '+u.y+')" color="'+color+'" opacity="'+(u.hp>0?1:.22)+'">'+
+   '<ellipse cy="43" rx="34" ry="6" fill="#171722" opacity=".6"/><use href="#spirit"/>'+
+   (offset?'<path d="M0 -26L'+offset+' -39" fill="none" stroke="'+color+'" opacity=".8"/>':'')+
+   '<g transform="translate('+offset+' 0)"><text y="-56" fill="'+white+'">'+label(u.id)+'</text>'+
+   '<rect x="-31" y="-46" width="62" height="7" fill="#171722"/><rect x="-30" y="-45" width="'+u.hp*.6+'" height="5" fill="'+color+'"/>'+
+   (start===u.id?'<use href="#seal" x="'+(focused()?-12:0)+'" y="-84"/>':'')+(end===u.id?'<use href="#seal" x="'+(focused()?12:0)+'" y="-84"/>':'')+
+   (u.id===start&&focused()&&age-lastBolt<.3?'<text y="78" fill="'+sun+'">−8</text>':'')+
+   '</g></g>';
+ }
+ $('mobs').innerHTML=sprites;
+ const text=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
+ text('first','Ⅰ '+label(start));text('second','Ⅱ '+label(end));
+ const cells=Math.max(0,Math.ceil((age-1e-9)/cellSeconds)),left=Math.max(0,cells*cellSeconds-age);
+ $('supply').value=left;
+ text('fuelText','已用 '+cells+' 枚 · 余 '+left.toFixed(1)+' 秒');
+ const marking=candidate!==null||(!focused()&&!link);
+ $('charge').value=marking?elapsed/dwell:link?pulse/chainPeriod:focusTime/boltPeriod;
+ text('phase',marking?(end===null?'第二枚印记':'转移第二印'):link?'雷链脉冲':'集中吐息');
+ text('phaseText',marking&&start===null&&bolts?'本次殷雷 '+bolts+' 次':marking?elapsed.toFixed(2)+' / '+dwell.toFixed(2)+' 秒':
+  link?'每 '+chainPeriod+' 秒结算一次':'殷雷 '+bolts+' 次 · 下一道还需 '+(boltPeriod-focusTime).toFixed(1)+' 秒');
+ if(scene===1){
+  text('actual',(100-units[0].hp).toFixed(1));
+  text('chainRef',Math.min(100,reference).toFixed(1));
+  text('baseRef',Math.min(100,baseTotal).toFixed(1));
+ }
+ const dead=units.filter(u=>!u.hp).map(u=>label(u.id));
+ let mode=link?'雷链 '+label(start)+' — '+label(end):focused()?'双印集火 '+label(start):start!==null?'单印 '+label(start):dead.length?'已击倒 '+dead.join(' '):playing?'吐息中':'准备试手';
+ let msg=scene===1?'按住右键喷 A，观察叠印后每道殷雷带来的额外掉血。':scene===5?'对准 A 按住右键，扫过 B、C、D，在 E 身上停住。':'按住右键跟着 A 走，看看 B 从旁边挤过来时会发生什么。';
+ if(start!==null){
+  msg=link?'两端持续受伤'+(cross.length?'，沿途还命中 '+cross.map(label).join('、')+'。':'。')+' 移回 '+label(start)+' 停稳可收回第二枚。':
+   '集中吐息每秒 16 点，持续命中每满 0.8 秒追加一道 8 点殷雷。';
+  if(playing&&candidate!==null)msg=candidate===start?'保持命中，叠满第二枚会自动进入集中吐息。':'已喷到 '+label(candidate)+'，停稳后第二枚印记会落在它身上。';
+  else if(playing&&hit===null)msg=link?'已移开准星，雷链还剩 '+linkedTime.toFixed(1)+' 秒。':'准星移开了，吐息没有命中。';
+ }else if(dead.length)msg=dead.length===scene?'全部击倒。重置后可再试一次。':'继续按着，移到下一只身上就能接着喷。';
+ if(!playing&&age>0)msg='已停在松开时的画面。再按住可重新选定第一只，重置可恢复血量。';
+ if(previewed)msg=(link?'两端与沿途目标都受到伤害。':dead.length?(scene===1?'本次集中吐息触发了 '+bolts+' 道殷雷。':'A 已倒下，B 仍是满血。'):'演示已暂停。')+' 按住右键，自己从头试一次。';
+ else if(dead.length===scene)msg='已全部击倒，重置可以再试一次。';
+ text('mode',mode);text('hint',msg);
+}
+function tick(now){
+ if(!playing)return;
+ let dt=Math.min(.1,(now-last)/1000);last=now;
+ while(dt>0){const slice=Math.min(dt,1/60);step(slice);dt-=slice}
+ if((automatic&&(scene===5?runTime>=4.1:units[0].hp===0))||units.every(u=>u.hp===0)){stop();return}
+ render();frame=requestAnimationFrame(tick);
+}
+function begin(auto){
+ automatic=auto;playing=true;runTime=0;last=performance.now();
+ start=end=candidate=hit=null;elapsed=pulse=linkedTime=referencePulse=focusTime=bolts=0;lastBolt=-Infinity;
+ stage.classList.add('running');$('demo').textContent=auto?'■ 停止演示':'▶ 看一遍';
+ step(0);render();frame=requestAnimationFrame(tick);
+}
+function stop(){
+ if(!playing)return;
+ previewed=automatic;playing=automatic=false;owner=null;cancelAnimationFrame(frame);
+ stage.classList.remove('running');$('demo').textContent='▶ 看一遍';render();
+}
+function point(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(stage.getScreenCTM().inverse());
+ aim={x:p.x,y:p.y};
+}
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||![0,2].includes(e.button)||owner!==null)return;
+ e.preventDefault();if(automatic||previewed)reset(scene);
+ owner=e.pointerId;stage.setPointerCapture(owner);point(e);begin(false);
+});
+stage.addEventListener('pointermove',e=>{if(e.pointerId===owner)point(e)});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{if(e.pointerId===owner)stop()});
+$('delay').oninput=()=>{dwell=Number($('delay').value)/1000;$('time').textContent=dwell.toFixed(2)+' 秒';reset(scene)};
+$('one').onclick=()=>reset(1);
+$('five').onclick=()=>reset(5);$('two').onclick=()=>reset(2);$('reset').onclick=()=>reset(scene);
+$('demo').onclick=()=>{if(automatic)stop();else{reset(scene);begin(true)}};
+window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+window.addEventListener('blur',stop);window.addEventListener('resize',resize);
+reset(1);
+</script>
+</html>

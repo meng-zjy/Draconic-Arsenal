@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "draconic_arsenal:item/raevyx_cell"
+  }
+}

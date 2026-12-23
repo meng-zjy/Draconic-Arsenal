@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回霆 · 双印与雷链 | 规则预演</title>
+<style>
+:root{color-scheme:dark;--ink:#fff6e9;--sub:#b1b0bf;--red:#ff7771;--gold:#ffd89b;--blue:#89e6f3;--edge:#393443}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 14% 0,#301b27,transparent 58%),#100f16;color:var(--ink);font:16px/1.7 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(1180px,93%);margin:auto;padding:25px 0 40px}header,.flex,nav,.chips,.legend,.marks{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.flex{justify-content:space-between}header{border-bottom:1px solid var(--edge);padding-bottom:16px;font-size:14px;color:var(--sub)}
+header strong{color:var(--gold);font:600 15px Georgia,serif;letter-spacing:2.2px}h1{font:500 clamp(36px,4vw,55px)/1.15 KaiTi,STKaiti,serif;margin:24px 0 10px}h2,h3,p{margin:0}p{color:var(--sub)}
+button{font:inherit;font-size:14px;background:#252330;color:var(--ink);padding:7px 14px;border:1px solid #494354;border-radius:6px;cursor:pointer}button:hover,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}button[aria-pressed=true]{background:var(--ink);color:#201522;border-color:var(--ink);font-weight:700}#over[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}nav{margin:20px 0 16px}nav span,.chips span{color:var(--sub);font-size:14px}#clear{margin-left:auto;background:transparent}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,31%);gap:20px}.field,aside{background:#191821;border:1px solid var(--edge);border-radius:12px;overflow:hidden}.tools{padding:15px 18px;border-bottom:1px solid var(--edge)}.chips{gap:6px}.chips button{padding:4px 12px}
+svg{display:block;width:100%;background:#11121b;touch-action:manipulation}svg text{font:700 15px Consolas,monospace;text-anchor:middle;dominant-baseline:central;pointer-events:none}svg g[data-id]{cursor:pointer;outline:none}g[data-id]:hover .body,g[data-id]:focus-visible .body{stroke:white;stroke-width:4}
+.legend{font-size:14px;padding:14px 18px;gap:18px;color:var(--sub);border-top:1px solid var(--edge)}i{display:inline-block;width:10px;height:10px;margin-right:7px;transform:rotate(45deg);background:var(--color)}
+aside{padding:22px 24px}h2{font-size:24px;margin:14px 0 4px}aside p{font-size:15px;min-height:52px}h3{font-size:14px;color:var(--gold);letter-spacing:1px}.marks{gap:17px;margin:14px 0 12px}.marks b{padding:6px 12px;border:1px solid #724449;border-radius:5px;background:#2c202b;color:#ffb6a6;min-width:76px;text-align:center}.marks span{color:#af8792}#order{font:14px/1.6 Consolas,monospace;color:var(--sub);overflow-wrap:anywhere}dl{border-top:1px solid var(--edge);padding-top:13px;margin:16px 0 12px}dl div{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0}dt{color:var(--sub);font-size:15px}dd{font:600 17px/1.7 Consolas,monospace;margin:0}#total{color:var(--gold);font-size:23px}.note{font-size:13px;min-height:0}footer{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:22px;padding-top:16px;border-top:1px solid var(--edge);font-size:14px}footer h3{margin-bottom:5px}
+@media(max-width:910px){article,footer{grid-template-columns:1fr}aside{padding:15px 18px}.marks{margin:8px 0}aside p{min-height:0}footer{gap:12px}button{padding:6px 9px}.legend{gap:9px;font-size:12px}.tools{padding:12px}#clear{margin-left:0}nav{gap:7px}nav span{display:none}}
+</style>
+<main>
+<header><strong>DRACONIC ARSENAL</strong><span>殷雷龙　/　网页规则预演 · 未接入游戏</span></header>
+<h1>回霆 · 双印雷链</h1>
+<p>点击场上的目标模拟一次有效留印。右侧显示此刻按下 GWRE 枪技键后的第一轮伤害。</p>
+<nav><span>试一组</span><button data-seq="0,2">跨过中间　A → C</button><button data-seq="0,1,2">扫过三只　A → B → C</button><button data-seq="0,0">两次点名　A → A</button><button id="clear">清空印记</button></nav>
+<article>
+<section class="field">
+<div class="flex tools"><div class="chips"><span>场上目标</span><button data-size="3">3</button><button data-size="12">12</button><button data-size="60">60</button></div>
+<div class="chips"><button id="normal">常态</button><button id="over">超载</button></div></div>
+<svg viewBox="0 0 800 416" aria-label="雷链俯视示意。点击任意目标留下新印记。">
+<defs>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0H40" stroke="#282635" fill="none"/></pattern>
+<radialGradient id="area"><stop stop-color="#332331"/><stop offset="1" stop-color="#12141e"/></radialGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="800" height="416" fill="url(#area)"/><rect width="800" height="416" fill="url(#grid)"/>
+<g id="paths"></g><g id="nodes"></g>
+</svg>
+<div class="legend"><span><i style="--color:var(--red)"></i>双端受伤</span><span><i style="--color:var(--gold)"></i>链路受伤</span><span><i style="--color:var(--blue)"></i>超载传电</span><span><i style="--color:#716879"></i>未命中</span></div>
+</section>
+<aside aria-live="polite">
+<h3>当前保留的两枚印记</h3>
+<div class="marks"><b id="m1"></b><span>→</span><b id="m2"></b></div>
+<div id="order"></div>
+<h2 id="mode"></h2><p id="desc"></p>
+<dl>
+<div><dt>持续主链</dt><dd id="links"></dd></div>
+<div><dt>标记目标受伤</dt><dd id="ends"></dd></div>
+<div><dt>主链沿途额外命中</dt><dd id="cross"></dd></div>
+<div><dt>超载额外传电</dt><dd id="arcs"></dd></div>
+<div><dt>本轮受伤目标总数</dt><dd id="total"></dd></div>
+</dl>
+<p class="note">每个目标每轮只计一次。图中假设目标存活、无遮挡且在施法距离内，数字是规则推演值，不代表 Minecraft 的帧率或服务器性能。</p>
+</aside>
+</article>
+<footer><section><h3>怎样留下两枚印记</h3><p>每次只给准星直接命中的首个目标留印。按住不松，同一目标只记一次。松开后再次点中它才能叠印。打空、沿途受伤和传电都不留印。切换目标数量会恢复 A → C。</p></section>
+<section><h3>为什么不会越连越多</h3><p>每名玩家最多维持一条主链，持续 3 秒，每 0.5 秒结算一轮。两端优先受伤。超载时两端合计最多分出三道短电弧，不能再向下传。多人同场的性能仍要实测。</p></section></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const cap={cross:3,arcs:3};
+const colors={mark:'#ff7771',path:'#ffd89b',branch:'#89e6f3',idle:'#726c82'};
+const label=i=>i==null?'—':i<26?String.fromCharCode(i+65):String(i+1);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let size=12,over=false,history=[0,2];
+function targets(n){
+ const cells=[[1,2],[5,2],[10,2],[2,1],[9,3],[1,3],[8,1],[6,4],[4,0],[10,0],[4,3],[7,0]];
+ for(let y=0;y<5;y++)for(let x=0;x<12;x++)if(!cells.some(p=>p[0]===x&&p[1]===y))cells.push([x,y]);
+ return cells.slice(0,n).map(([x,y],id)=>({id,x:48+x*64,y:48+y*80}));
+}
+function resolve(points,sequence,charged){
+ const marks=sequence.slice(-2).map(i=>points[i]);
+ const two=marks.length===2,linked=two&&marks[0]!==marks[1];
+ const hit=new Set(marks),cross=[],branches=[];
+ if(linked){
+  const [a,b]=marks,dx=b.x-a.x,dy=b.y-a.y;
+  const along=points.filter(p=>!hit.has(p)).map(p=>{
+   const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy);
+   return {p,t,d:Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+  }).filter(c=>c.t>0&&c.t<1&&c.d<19).sort((a,b)=>a.d-b.d||a.t-b.t);
+  for(const {p} of along.slice(0,cap.cross)){hit.add(p);cross.push(p)}
+  if(charged){
+   const options=marks.flatMap(from=>points.filter(p=>!hit.has(p)&&dist(p,from)<=150).map(p=>({from,p,d:dist(p,from)})));
+   options.sort((a,b)=>a.d-b.d||a.p.id-b.p.id);
+   for(const arc of options){
+    if(hit.has(arc.p))continue;
+    branches.push(arc);hit.add(arc.p);
+    if(branches.length===cap.arcs)break;
+   }
+  }
+ }
+ return {marks,two,linked,cross,branches,total:two?hit.size:0};
+}
+function bolt(a,b,col,w){
+ const n=Math.max(5,Math.round(dist(a,b)/19));
+ const line=Array.from({length:n+1},(_,j)=>{
+  const t=j/n,s=j===0||j===n?0:Math.sin(j*7.52)*6;
+  return (a.x+(b.x-a.x)*t+s)+','+(a.y+(b.y-a.y)*t-s);
+ }).join(' ');
+ return '<g fill="none" stroke-linejoin="round" stroke="'+col+'"><polyline filter="url(#glow)" opacity=".7" stroke-width="'+(w+7)+'" points="'+line+'"/><polyline stroke-width="'+w+'" points="'+line+'"/><polyline stroke="#fff9df" stroke-width="1.3" points="'+line+'"/></g>';
+}
+function mark(i){history=history.concat(i).slice(-6);draw()}
+function draw(){
+ const points=targets(size);
+ const {marks,two,linked,cross,branches,total}=resolve(points,history,over);
+ const [a,b]=marks;
+ const branchTargets=branches.map(v=>v.p);
+ let lines=linked?bolt(a,b,colors.mark,6):'';
+ for(const v of branches)lines+=bolt(v.from,v.p,colors.branch,3);
+ $('paths').innerHTML=lines;
+ $('nodes').innerHTML=points.map(p=>{
+  const active=marks.includes(p);
+  const c=active?colors.mark:cross.includes(p)?colors.path:branchTargets.includes(p)?colors.branch:colors.idle;
+  const big=p.id<3||active;
+  const r=big?22:17;
+  let glyph='<g transform="translate('+p.x+' '+p.y+')" data-id="'+p.id+'" tabindex="0" role="button" aria-label="标记 '+label(p.id)+'"><circle r="29" fill="transparent"/>';
+  if(active){
+   glyph+='<rect x="-19" y="-19" width="38" height="38" fill="#421d29" stroke="'+c+'" stroke-width="2" transform="rotate(45)"/>';
+   glyph+='<text y="-36" fill="#ffb6a9">'+(a===b?'I + II':p===a?'I':'II')+'</text>';
+  }
+  glyph+='<circle class="body" r="'+r+'" stroke="'+c+'" fill="'+(active?'#5c2332':'#1b1a26')+'" stroke-width="'+(c===colors.idle?1.6:3)+'"/>';
+  glyph+='<text fill="'+(c===colors.idle?'#cec9d9':'#fff6eb')+'">'+label(p.id)+'</text></g>';
+  return glyph;
+ }).join('');
+ $('m1').textContent='Ⅰ  '+label(a?.id);$('m2').textContent='Ⅱ  '+label(b?.id);
+ $('order').textContent=history.length?'最近留印  '+history.map(label).join(' → '):'点击目标开始';
+ $('mode').textContent=!two?'等待双印':linked?'雷链 · '+label(a.id)+' ↔ '+label(b.id):'聚雷吐息 · '+label(a.id);
+ $('desc').textContent=!two?'凑齐两枚有效印记后才可释放枪技。':linked?'两端每轮都受伤。'+(over?'蓝色电弧仅传一次，不会产生新印记。':'中间没有其他目标时，伤害仍然生效。'):'双印重合，雷息集中在一个目标上，不生成锁链。';
+ $('links').textContent=Number(linked)+' / 1';
+ $('ends').textContent=two?(linked?'2':'1'):'0';
+ $('cross').textContent=cross.length+' / '+cap.cross;
+ $('arcs').textContent=branches.length+' / '+cap.arcs;
+ $('total').textContent=total+' / '+size;
+ document.querySelectorAll('[data-size]').forEach(e=>e.setAttribute('aria-pressed',Number(e.dataset.size)===size));
+ $('normal').setAttribute('aria-pressed',!over);$('over').setAttribute('aria-pressed',over);
+}
+$('nodes').onclick=e=>{const g=e.target.closest('[data-id]');if(g)mark(Number(g.dataset.id))};
+$('nodes').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const id=e.target.dataset.id;mark(Number(id));$('nodes').children[id].focus()}};
+document.querySelectorAll('[data-seq]').forEach(e=>e.onclick=()=>{history=e.dataset.seq.split(',').map(Number);draw()});
+document.querySelectorAll('[data-size]').forEach(e=>e.onclick=()=>{size=Number(e.dataset.size);history=[0,2];draw()});
+$('normal').onclick=()=>{over=false;draw()};
+$('over').onclick=()=>{over=true;draw()};
+$('clear').onclick=()=>{history=[];draw()};
+draw();
+</script></html>

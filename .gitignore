@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+.downloads/
+libs/*.jar
+reference/
+gradle-local.properties
+/.github/modernize/
+
+# Local recordings and boss reference material. Keep the current demo and the linked design study.
+/docs/raevyx*
+/docs/*.mp4
+!/docs/stormcall-0.2.12.mp4
+!/docs/stormcall-028-preview.mp4

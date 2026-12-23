@@ -1,0 +1,42 @@
+{
+  "parent": "gunswithoutroses:item/base_gun",
+  "textures": {
+    "layer0": "draconic_arsenal:item/stormcall_overload"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -99,
+        44
+      ],
+      "translation": [
+        0.4,
+        3.75,
+        0.4
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        99,
+        -44
+      ],
+      "translation": [
+        0.4,
+        3.75,
+        0.4
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:warden",
+    {
+      "id": "saintsdragons:raevyx",
+      "required": false
+    },
+    {
+      "id": "saintsdragons:ignivorus",
+      "required": false
+    },
+    {
+      "id": "saintsdragons:nulljaw",
+      "required": false
+    },
+    {
+      "id": "saintsdragons:atroxiia",
+      "required": false
+    },
+    {
+      "id": "saintsdragons:volitans",
+      "required": false
+    }
+  ]
+}

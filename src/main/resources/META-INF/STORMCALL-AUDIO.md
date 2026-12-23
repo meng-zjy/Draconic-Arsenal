@@ -1,0 +1,32 @@
+# Stormcall audio attribution / 回霆音效来源
+
+## 0.2.12 混音
+
+本版重新剪辑了开火、停喷、两段持续喷射、超载重击和龙吼共六条音轨。持续喷射用变调喉音、风声、火焰爆裂和电火花分层，两条变体各长 3.13 秒，首尾交叉淡化。超载起手用倒放气流、近雷、滚雷和怪兽吼声叠加，前 0.4 秒压低持续喷射，给重击和吼声留出空间。音源沿用下列授权素材。
+
+## 0.2.11 混音
+
+开火用变调的怪兽喉音叠加风声、短促气流和放电。持续喷吐在两组不同的气流和喉音之间切换。落雷加入近雷的前沿和滚雷尾声。超载开头由短促吸气、两次重击和拉长的低频滚雷组成，龙吼稍后进入。启动节奏参考了灾厄模组的肾上腺素效果，所有采样取自下列授权来源。未使用灾厄音轨、示例视频音轨或 MIDI。
+
+## 使用与署名
+
+以下两份作品使用 [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/) 授权。若发布含这些片段的模组、资源包、音频或视频，请保留作者、作品、来源、许可链接和修改说明。可随包附上本文件。
+
+- [“Thunder, Very Close, Rain, 01.wav”](https://opengameart.org/content/thunder-very-close-rain-01) by InspectorJ ([www.jshaw.co.uk](https://www.jshaw.co.uk/))。作者用 Zoom H1 在英国录制的近雷，录于 2016 年 9 月 15 日。本次截出雷头和次级雷声，对部分片段反向、变速、滤波、调整包络并分层混音。
+- [Wind Loop](https://opengameart.org/content/wind-loop) by AntumDeluge，基于 [Jonathan Shaw (InspectorJ) 的原始风声](https://freesound.org/people/InspectorJ/sounds/376415/) 制作循环。本次使用的是 OpenGameArt 上的循环版，做了裁剪、变速、滤波、包络、声像处理和分层混音。
+
+其余片段来自标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 的作品。所有来源按页面标注记录，只有页面明确说明录音设备或录制过程的部分按实录介绍。
+
+| 原作品 | 作者 | 用法 |
+|---|---|---|
+| [Electricity Sound Effects](https://opengameart.org/content/electricity-sound-effects-0) | Brian MacIntosh / BMacZero | 小型特斯拉线圈实录，裁切单次和连续电火花 |
+| [Rain + Long Thunder](https://opengameart.org/content/rain-long-thunder) | WuxiaScrub | 截取约第 22 秒附近的滚雷与低频尾音 |
+| [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | 烟花录音包中 bang_01、bang_04、cannon_02、shot_01 到 shot_03 的瞬态和短尾音 |
+| [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | 现成的怪兽音效，分层变调做喉音和超载啸声 |
+| [Fire Crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | 炉火爆裂片段经滤波后作碎电声 |
+| [Air Woosh Move](https://opengameart.org/content/air-woosh-move) | Almitory | 空气掠过声，配合吸气、喷口和转火 |
+
+
+InspectorJ (www.jshaw.co.uk), "Thunder, Very Close, Rain, 01.wav" https://opengameart.org/content/thunder-very-close-rain-01 ; Jonathan Shaw (InspectorJ), https://freesound.org/people/InspectorJ/sounds/376415/ looped by AntumDeluge, "Wind Loop" https://opengameart.org/content/wind-loop . Both CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ . Edited, filtered, pitched, layered and mixed with CC0 effects from OpenGameArt by WuxiaScrub, BMacZero, rubberduck, trazzz123, AntumDeluge and Almitory.
+
+Samples have been trimmed, pitched, filtered, mixed, and encoded to mono Vorbis. See sounds.json for the in-game events.

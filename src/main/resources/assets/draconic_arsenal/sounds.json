@@ -1,0 +1,69 @@
+{
+  "storm_pulse": {
+    "subtitle": "subtitles.draconic_arsenal.pulse",
+    "sounds": [
+      "draconic_arsenal:storm_pulse"
+    ]
+  },
+  "storm_gather": {
+    "subtitle": "subtitles.draconic_arsenal.gather",
+    "sounds": [
+      "draconic_arsenal:storm_gather"
+    ]
+  },
+  "storm_sweep": {
+    "subtitle": "subtitles.draconic_arsenal.sweep",
+    "sounds": [
+      "draconic_arsenal:storm_sweep",
+      "draconic_arsenal:storm_sweep_alt"
+    ]
+  },
+  "storm_fall": {
+    "subtitle": "subtitles.draconic_arsenal.fall",
+    "sounds": [
+      "draconic_arsenal:storm_fall"
+    ]
+  },
+  "storm_contact": {
+    "subtitle": "subtitles.draconic_arsenal.contact",
+    "sounds": [
+      "draconic_arsenal:storm_contact"
+    ]
+  },
+  "storm_focus": {
+    "subtitle": "subtitles.draconic_arsenal.focus",
+    "sounds": [
+      "draconic_arsenal:storm_focus"
+    ]
+  },
+  "storm_link": {
+    "subtitle": "subtitles.draconic_arsenal.link",
+    "sounds": [
+      "draconic_arsenal:storm_link"
+    ]
+  },
+  "storm_howl": {
+    "subtitle": "subtitles.draconic_arsenal.howl",
+    "sounds": [
+      "draconic_arsenal:storm_howl"
+    ]
+  },
+  "storm_inhale": {
+    "subtitle": "subtitles.draconic_arsenal.inhale",
+    "sounds": [
+      "draconic_arsenal:storm_inhale"
+    ]
+  },
+  "storm_surge": {
+    "subtitle": "subtitles.draconic_arsenal.surge",
+    "sounds": [
+      "draconic_arsenal:storm_surge"
+    ]
+  },
+  "storm_tail": {
+    "subtitle": "subtitles.draconic_arsenal.tail",
+    "sounds": [
+      "draconic_arsenal:storm_tail"
+    ]
+  }
+}

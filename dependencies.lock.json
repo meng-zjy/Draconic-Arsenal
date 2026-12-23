@@ -1,0 +1,103 @@
+[
+  {
+    "slug": "gunswithoutrosesexpansion-s",
+    "version_id": "SqdMLsnW",
+    "version": "1.2.9",
+    "file": "gwrexpansions-1.2.9.jar",
+    "url": "https://cdn.modrinth.com/data/F59lnBa2/versions/SqdMLsnW/gwrexpansions-1.2.9.jar",
+    "sha512": "9a353df8438ea327be1ba82e5d85e70ed21c21d2f53e436ea0325bd86c9e4555afa4ff0bac1507e11275f7c846b73fdddf10700cfdc33d53631918dc283a380b",
+    "dependencies": [
+      {
+        "version_id": null,
+        "project_id": "9s6osm5g",
+        "file_name": null,
+        "dependency_type": "required"
+      },
+      {
+        "version_id": null,
+        "project_id": "46KJle7n",
+        "file_name": null,
+        "dependency_type": "optional"
+      },
+      {
+        "version_id": null,
+        "project_id": "LVnvHVBp",
+        "file_name": null,
+        "dependency_type": "optional"
+      },
+      {
+        "version_id": null,
+        "project_id": "hFUzfDsn",
+        "file_name": null,
+        "dependency_type": "optional"
+      },
+      {
+        "version_id": null,
+        "project_id": "D9r5EYDa",
+        "file_name": null,
+        "dependency_type": "optional"
+      },
+      {
+        "version_id": null,
+        "project_id": "umyGl7zF",
+        "file_name": null,
+        "dependency_type": "optional"
+      },
+      {
+        "version_id": null,
+        "project_id": "8BmcQJ2H",
+        "file_name": null,
+        "dependency_type": "required"
+      },
+      {
+        "version_id": null,
+        "project_id": "jrSCjxKy",
+        "file_name": null,
+        "dependency_type": "required"
+      }
+    ]
+  },
+  {
+    "slug": "guns-without-roses",
+    "version_id": "hFRoX7f5",
+    "version": "2.6.3",
+    "file": "gunswithoutroses-1.20.1-2.6.3.jar",
+    "url": "https://cdn.modrinth.com/data/jrSCjxKy/versions/hFRoX7f5/gunswithoutroses-1.20.1-2.6.3.jar",
+    "sha512": "6a59be49342377e1d9a56add9bab21effbab9d367aa6026911f0eb3ee754bc194782936897467ebea9e43c935ad8c42e0900d659cf7241d5b433e6cb2b89abc0",
+    "dependencies": []
+  },
+  {
+    "slug": "saints-dragons",
+    "version_id": "GF1ycXQz",
+    "version": "0.9.88",
+    "file": "saintsdragons-0.9.88+forge-1.20.1.jar",
+    "url": "https://cdn.modrinth.com/data/rjcsjwEU/versions/GF1ycXQz/saintsdragons-0.9.88%2Bforge-1.20.1.jar",
+    "sha512": "94e17d6d675e27bbcc23853fab84f2d249621e11b8ed90e52b2c21c1b156d10066d945a1b9fb82a965fbf4c349c09b186e102e30ebb497d49a6e9780774020e7",
+    "dependencies": [
+      {
+        "version_id": "aC5KMoNg",
+        "project_id": "8BmcQJ2H",
+        "file_name": null,
+        "dependency_type": "required"
+      }
+    ]
+  },
+  {
+    "slug": "geckolib",
+    "version_id": "aC5KMoNg",
+    "version": "4.8.4",
+    "file": "geckolib-forge-1.20.1-4.8.4.jar",
+    "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/aC5KMoNg/geckolib-forge-1.20.1-4.8.4.jar",
+    "sha512": "443a321a293e3cb92fbbc3c97a38b179a45d1db703cd7bdb123270a9e04e7b7d67d5b06cd8e77a6d4d9139e033e901b9660cccf53ad5f9beaae6d06eae68febf",
+    "dependencies": []
+  },
+  {
+    "slug": "cloth-config",
+    "version_id": "t8TXrZvZ",
+    "version": "11.1.136+forge",
+    "file": "cloth-config-11.1.136-forge.jar",
+    "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/t8TXrZvZ/cloth-config-11.1.136-forge.jar",
+    "sha512": "137c4af99c53d77317cbfb1cc8c49fc2761708b49d1992f51fd846960df41dde3a83519c987e081508d4ed90c603566f3d5a6cb620ad9d85b8f4de59aa9115ef",
+    "dependencies": []
+  }
+]

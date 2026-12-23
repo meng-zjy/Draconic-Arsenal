@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "THT",
+    "AGA",
+    " C "
+  ],
+  "key": {
+    "T": {
+      "item": "saintsdragons:raevyx_wingtalon"
+    },
+    "H": {
+      "item": "saintsdragons:raevyx_wing_hide"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "gunswithoutroses:iron_gun"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "draconic_arsenal:stormcall"
+  }
+}
