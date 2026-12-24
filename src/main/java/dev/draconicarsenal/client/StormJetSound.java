@@ -103,7 +103,8 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
         float strength = Math.min(1f, ++age / 2f);
         if (overloaded) strength *= Math.min(1f, breath.overloadLeft() / 3f);
         long bite = breath.collapseAge();
-        if (bite < 9) strength *= .14f + .86f * Math.max(0, bite - 4) / 5f;
+        // Leave the breath in front of the brief recall cue.
+        if (bite < 9) strength *= .80f + .20f * Math.max(0, bite - 4) / 5f;
         volume = (local ? 1f : .68f) * strength;
         float target = !overloaded && breath.focused() ? 1.025f : 1f;
         pitch += .25f * (target - pitch);
