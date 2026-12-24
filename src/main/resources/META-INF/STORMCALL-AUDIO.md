@@ -1,5 +1,18 @@
 # Stormcall audio attribution / 回霆音效来源
 
+## 0.2.13 收链音效
+
+锁定声 `storm_lock` 用绞盘、锁扣、金属和高频火花剪出两声短响。两条 `storm_bite` 变体在链条回收后叠入咬合、断裂和低频冲击，再用变调喉音和电火花收尾。经裁剪、反向、变速、分频和包络调整，混为单声道 Vorbis。新增素材均按发布页标注的 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。
+
+| 作品 | 作者 | 选段 |
+|---|---|---|
+| [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds) | bart | Marker #2、#7 |
+| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | chain_01、chain_02、lock_01、metal_01、metal_03 |
+| [Crunchy bite](https://opengameart.org/content/crunchy-bite) | fvcalderan | 作者用自己声音录制的咬合声 |
+| [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) | Zane Little Music | Deep Break 6、9、10 |
+
+其余使用下方 BMacZero 的电火花、Almitory 的气流、trazzz123 的怪兽吼声和 rubberduck 的烟花音效。
+
 ## 0.2.12 混音
 
 本版重新剪辑了开火、停喷、两段持续喷射、超载重击和龙吼共六条音轨。持续喷射用变调喉音、风声、火焰爆裂和电火花分层，两条变体各长 3.13 秒，首尾交叉淡化。超载起手用倒放气流、近雷、滚雷和怪兽吼声叠加，前 0.4 秒压低持续喷射，给重击和吼声留出空间。音源沿用下列授权素材。

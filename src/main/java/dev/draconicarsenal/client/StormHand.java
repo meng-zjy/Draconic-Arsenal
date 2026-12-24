@@ -78,7 +78,12 @@ public final class StormHand implements IClientItemExtensions {
         // Brace once on ignition. Sustained pressure has no connection to the ammo or damage clock.
         float drift = .062f * Mth.sin(t * .63f) + .034f * Mth.sin(t * 1.73f) + .025f * Mth.sin(t * 2.71f);
         return (breath.overloadLeft() > 0 ? .69f + 1.5f * drift : .32f + drift)
-                + 1.12f * impulse(t, 6) + .94f * impulse(breath.collapseAge() + partial, 5);
+                + 1.12f * impulse(t, 6) + snap(breath.collapseAge() + partial);
+    }
+
+    private static float snap(float age) {
+        return -.66f * impulse(age, 2.15f) + 2.43f * impulse(age - 1.8f, 5.1f)
+                - .40f * impulse(age - 5, 3);
     }
 
     // Normal view only. Respect the vanilla FOV effects slider and avoid continuous screen shake.

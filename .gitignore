@@ -14,4 +14,7 @@ gradle-local.properties
 /docs/raevyx*
 /docs/*.mp4
 !/docs/stormcall-0.2.12.mp4
+!/docs/stormcall-0.2.13.mp4
+!/docs/stormcall-0.2.14.mp4
+!/docs/stormcall-0.2.15.mp4
 !/docs/stormcall-028-preview.mp4

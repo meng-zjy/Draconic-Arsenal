@@ -11,6 +11,12 @@ public final class StormFlight {
 
     private StormFlight() {}
 
+    // Bridge a normal sweep, never a snap turn. These samples can mark, not deal extra direct damage.
+    static int between(double dot) {
+        if (dot < .9510565 || dot > .9993908) return 0; // 18 and 2 degrees
+        return dot < .9961947 ? 2 : 1;
+    }
+
     // Signed 1/512-block offsets from the shooter's eyes, independent of world coordinates.
     private static long fixed(double v) {
         return Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v * 512))) & 0xffffL;

@@ -15,30 +15,30 @@ final class StormEffects {
         this.detail = detail;
     }
 
-    void chain(Vec3 a, Vec3 b, float age, float markAge, boolean active) {
+    void chain(Vec3 a, Vec3 b, float age, float markAge, boolean active, boolean temporary) {
         double length = a.distanceTo(b);
         if (length < .18) return;
-        if (age < (active ? 7 : 4)) arc(a, b, age, 61, false);
+        if (age < (active ? 7 : 4)) arc(a, b, age, 61, temporary);
         int count = Mth.clamp((int) Math.round(length / .56), 1, 59) | 1;
         double step = length / count;
         Vec3 direction = b.subtract(a).normalize();
         Vec3 across = direction.cross(atlas.eye.subtract(a)).normalize();
         // New links snap taut, settle, then tighten briefly on each damage pulse.
         double tension = Math.max(0, 1 - Math.min(markAge, age) / 4);
-        double sag = Math.min(.31, length * .045) * (1 - .84 * tension);
+        double sag = temporary ? 0 : Math.min(.31, length * .045) * (1 - .84 * tension);
         double front = 1 - age / 6.5;
         for (int i = 0; i < count; i++) {
             double t = (i + .5) / count;
             // Two simultaneous fronts meet halfway along the chain.
             boolean flash = age >= 0 && age < 8 && Math.abs(Math.abs(2 * t - 1) - front) < .20;
-            // When mark II moves, light a single run from its fixed anchor to its new end.
+            // New links light once from parent to child.
             boolean connecting = markAge < 4 && Math.abs(t - markAge / 3.5) < .17;
             boolean flat = (i & 1) != 0;
             Vec3 center = a.lerp(b, t).add(0, -4 * sag * t * (1 - t), 0);
             Vec3 tangent = direction.add(0, 4 * sag * (2 * t - 1) / length, 0);
             Vec3 side = tangent.scale(step * .625);
             double h = Math.min(.19, step * .33) * (connecting ? 1.46 : flash ? 1.26 : 1);
-            atlas.tile(center, side, across.scale(flat ? h / 2 : h), connecting || flash || active && flat ? 80 : 64,
+            atlas.tile(center, side, across.scale(flat ? h / 2 : h), connecting || flash || temporary || active && flat ? 80 : 64,
                     flat ? 73 : 64, 16, flat ? 4 : 8, connecting || flash ? 255 : 232);
             if (detail > 0 && connecting && !flat) {
                 atlas.tile(center.add(across.scale(h * .68)), side.scale(1.38), across.scale(h * .84),
@@ -210,7 +210,37 @@ final class StormEffects {
         }
     }
 
-    // A brief spark jumps across a single cluster. Never draw a full-length backbone.
+    void returnStroke(Vec3 source, Vec3 end, float progress, int slot) {
+        if (progress < 0 || progress > 1.65f) return;
+        Vec3 head = source.lerp(end, Math.min(1, progress));
+        Vec3 tail = source.lerp(end, Math.max(0, progress - .65));
+        spark(tail, head, .141, 97 + slot);
+        if (detail > 0) atlas.face(head, Math.min(.32, head.distanceTo(atlas.eye) * .038), 16, 64, 16, 252);
+    }
+
+    void bite(Vec3 target, float age) {
+        Vec3 normal = atlas.eye.subtract(target).normalize();
+        Vec3 side = right(normal);
+        double distance = target.distanceTo(atlas.eye);
+        double width = Math.min(.63, distance * .047);
+        Vec3 hit = target.add(normal.scale(Math.min(.42, distance * .08)));
+        float close = Mth.clamp(age / 2.6f, 0, 1);
+        double squeeze = (1 - close) * (1 - close);
+        double fade = Mth.clamp((7 - age) / 2.5, 0, 1);
+        double spread = width * (.78 + 1.68 * squeeze + .12 * Math.max(0, age - 3.7));
+        for (int i = 0; i < 2; i++) {
+            Vec3 pos = hit.add(side.scale(i == 0 ? -spread : spread));
+            int row = age < 2.1 ? 256 : age < 4.1 ? 272 : 288;
+            atlas.face(pos, width * (.97 + .24 * close) * (.65 + .35 * fade),
+                    128 + 16 * i, row, 16, (int) (255 * fade));
+        }
+        if (age >= 2 && age < 4.3) {
+            Vec3 up = normal.cross(side).scale(width * 1.32);
+            spark(hit.subtract(up), hit.add(up), width * .22, 317);
+        }
+        if (age >= 2 && detail > 0) shards(hit, age - 2, width * 1.63);
+    }
+
     void spark(Vec3 a, Vec3 b, double width, int key) {
         Vec3 axis = b.subtract(a);
         Vec3 side = axis.cross(atlas.eye.subtract(a)).normalize();

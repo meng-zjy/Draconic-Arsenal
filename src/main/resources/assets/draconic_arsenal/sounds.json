@@ -65,5 +65,18 @@
     "sounds": [
       "draconic_arsenal:storm_tail"
     ]
+  },
+  "storm_lock": {
+    "subtitle": "subtitles.draconic_arsenal.lock",
+    "sounds": [
+      "draconic_arsenal:storm_lock"
+    ]
+  },
+  "storm_bite": {
+    "subtitle": "subtitles.draconic_arsenal.bite",
+    "sounds": [
+      "draconic_arsenal:storm_bite",
+      "draconic_arsenal:storm_bite_alt"
+    ]
   }
 }

@@ -6,7 +6,7 @@ license="All Rights Reserved"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description='''GWRE and Saint's Dragons integration. Channel Raevyx's breath, link two marks or call down scarlet lightning.'''
+description='''GWRE and Saint's Dragons integration. Channel Raevyx's breath, link marked foes and call down scarlet lightning.'''
 
 [[dependencies.${mod_id}]]
 modId="forge"

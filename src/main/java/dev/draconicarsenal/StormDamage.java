@@ -74,7 +74,7 @@ public final class StormDamage {
             window = player.level().getGameTime();
             remaining = overloaded ? 8 : 5;
         }
-        // Reserve slots for both ends and their pulse. A separate grazed target waits for the next tick.
+        // Reserve slots for the live network. A separate grazed target waits for the next tick.
         boolean confirmed = false;
         for (LivingEntity target : priority) confirmed |= apply(target);
         for (LivingEntity target : List.copyOf(pending.keySet())) {

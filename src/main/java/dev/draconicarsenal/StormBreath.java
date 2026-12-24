@@ -1,5 +1,6 @@
 package dev.draconicarsenal;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -30,21 +31,25 @@ public final class StormBreath extends Entity {
     private static final String READY = "draconic_arsenal:ready";
     private static final String NEXT_PULSE = "draconic_arsenal:next_pulse";
     private static final String STORED = "draconic_arsenal:charge";
-    private static final EntityDataAccessor<Integer> PIN = integer();
-    private static final EntityDataAccessor<Integer> CHOSEN = integer();
+    private static final String NEXT_RECALL = "draconic_arsenal:next_recall";
+    public static final int PRIMARY = StormFlow.MARKS;
+    public static final int LIMIT = StormLinks.TOTAL;
+    private static final List<EntityDataAccessor<Integer>> MARKS = IntStream.range(0, LIMIT)
+            .mapToObj(i -> integer()).toList();
+    private static final EntityDataAccessor<Integer> CONNECTIONS = integer();
+    private static final EntityDataAccessor<Integer> STRUCK = integer();
+    private static final EntityDataAccessor<Integer> VICTIM = integer();
+    private static final EntityDataAccessor<BlockPos> RETURN_ORIGIN =
+            SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Long> COLLAPSE = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
-    private static final List<EntityDataAccessor<Long>> RETURN_PATH = IntStream.range(0, 3)
+    private static final List<EntityDataAccessor<Long>> RETURN_PATH = IntStream.range(0, LIMIT)
             .mapToObj(i -> SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG)).toList();
     private static final EntityDataAccessor<Integer> OWNER = integer();
-    private static final EntityDataAccessor<Integer> FIRST = integer();
-    private static final EntityDataAccessor<Integer> SECOND = integer();
     private static final EntityDataAccessor<Integer> HIT = integer();
     private static final EntityDataAccessor<Integer> PROGRESS = integer();
     private static final EntityDataAccessor<Integer> DISCHARGE_A = integer();
     private static final EntityDataAccessor<Integer> DISCHARGE_B = integer();
     private static final EntityDataAccessor<Integer> CHARGE = integer();
-    private static final EntityDataAccessor<Integer> ORIGINS = integer();
-    private static final List<EntityDataAccessor<Integer>> ARCS = List.of(integer(), integer(), integer());
     private static final List<EntityDataAccessor<Long>> PATH = IntStream.range(0, StormFlight.STEPS)
             .mapToObj(i -> SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG)).toList();
     private static final EntityDataAccessor<Boolean> FIRING = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.BOOLEAN);
@@ -52,7 +57,6 @@ public final class StormBreath extends Entity {
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> CONFIRMED = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> STRIKE = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Long> ARC_TIME = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> PULSE_TIME = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private final StormFlow flow = new StormFlow();
     private ServerPlayer caster;
@@ -60,6 +64,13 @@ public final class StormBreath extends Entity {
     private StormTargets targets;
     private StormDamage damage;
     private int paidTicks;
+    private final StormLinks links = new StormLinks();
+    private final LivingEntity[] network = new LivingEntity[LIMIT];
+    private final int[] markTicks = new int[LIMIT];
+    private long nextLockSound, nextSearch;
+    private boolean grazed;
+    private Vec3 previousAim;
+    private final Shot[] gaps = new Shot[StormFlight.STEPS * 2];
     private long lastAdvanced = Long.MIN_VALUE;
     private record Shot(Vec3 position, Vec3 velocity, long launched) {}
     private final Shot[] flying = new Shot[StormFlight.STEPS];
@@ -80,14 +91,13 @@ public final class StormBreath extends Entity {
 
     @Override
     protected void defineSynchedData() {
-        for (var id : List.of(OWNER, FIRST, SECOND, HIT, DISCHARGE_A, DISCHARGE_B)) entityData.define(id, StormFlow.NONE);
+        for (var id : List.of(OWNER, STRUCK, VICTIM, HIT, DISCHARGE_A, DISCHARGE_B)) entityData.define(id, StormFlow.NONE);
         for (var id : PATH) entityData.define(id, 0L);
         for (var id : RETURN_PATH) entityData.define(id, 0L);
+        entityData.define(RETURN_ORIGIN, BlockPos.ZERO);
         entityData.define(COLLAPSE, -100L);
-        entityData.define(PIN, -1);
-        entityData.define(CHOSEN, StormFlow.NONE);
-        entityData.define(ORIGINS, 0);
-        for (var id : ARCS) entityData.define(id, 0);
+        entityData.define(CONNECTIONS, 0);
+        for (var id : MARKS) entityData.define(id, StormFlow.NONE);
         entityData.define(PROGRESS, 0);
         entityData.define(CHARGE, 0);
         entityData.define(FIRING, true);
@@ -95,7 +105,6 @@ public final class StormBreath extends Entity {
         entityData.define(START, 0L);
         entityData.define(CONFIRMED, -100L);
         entityData.define(STRIKE, -100L);
-        entityData.define(ARC_TIME, -100L);
         entityData.define(PULSE_TIME, -100L);
     }
 
@@ -131,21 +140,19 @@ public final class StormBreath extends Entity {
             player.getPersistentData().putInt(ACTIVE, channel.getId());
             if (channel.overloadAge() >= 9) channel.activation(DraconicArsenal.PULSE.get(), .96f, .79f);
         } else if (!channel.firing()) {
-            // Preserve the last paid shots, but do not carry a lingering chain into a new press.
-            channel.flow.clear();
-            channel.entityData.set(COLLAPSE, -100L);
+            // The group outlives a short pause. Focus always starts from a fresh hit.
+            channel.flow.breakFocus();
             channel.paidTicks = 0;
             channel.entityData.set(FIRING, true);
             channel.entityData.set(START, player.level().getGameTime());
             channel.entityData.set(DISCHARGE_A, StormFlow.NONE);
             channel.entityData.set(DISCHARGE_B, StormFlow.NONE);
             channel.entityData.set(STRIKE, -100L);
-            channel.entityData.set(PULSE_TIME, -100L);
-            channel.entityData.set(ARC_TIME, -100L);
             if (channel.overloadAge() >= 9) channel.activation(DraconicArsenal.PULSE.get(), .96f, .79f);
         }
         if (channel.paidTicks == 0) {
-            channel.flow.inheritPulseLock(player.getPersistentData().getLong(NEXT_PULSE) - player.level().getGameTime());
+            channel.flow.deadlines(player.getPersistentData().getLong(NEXT_PULSE),
+                    player.getPersistentData().getLong(NEXT_RECALL));
         }
         channel.advance(true);
     }
@@ -153,33 +160,36 @@ public final class StormBreath extends Entity {
     static void release(ServerPlayer player) {
         StormBreath channel = current(player);
         if (channel == null || !channel.firing()) return;
-        if (channel.paidTicks >= 5 && channel.overloadAge() >= 9) {
+        if (channel.paidTicks >= 5 && channel.overloadAge() >= 9 && channel.collapseAge() >= 8) {
             channel.activation(DraconicArsenal.TAIL.get(), .57f, .43f);
         }
-        channel.flow.unpin();
-        channel.entityData.set(PIN, -1);
-        channel.entityData.set(CHOSEN, StormFlow.NONE);
+        channel.flow.breakFocus();
+        channel.previousAim = null;
+        channel.entityData.set(PROGRESS, 0);
         channel.entityData.set(FIRING, false);
         channel.entityData.set(HIT, StormFlow.NONE);
         channel.damage.flush(List.of(), channel.overloadLeft() > 0);
-        if (!channel.inFlight && !channel.flow.linked() && !channel.arrived) channel.discard();
+        if (!channel.inFlight && !channel.flow.marked() && !channel.arrived && channel.collapseAge() >= 10) channel.discard();
     }
-
-    // Animate once when tracking reports mark II. No extra packets or local prediction.
-    private int markTick = -100;
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (SECOND.equals(key)) markTick = tickCount;
+        int slot = MARKS.indexOf(key);
+        if (slot >= 0) markTicks[slot] = tickCount;
     }
 
-    public float markAge(float partial) { return tickCount - markTick + partial; }
-
+    public float markAge(int slot, float partial) { return tickCount - markTicks[slot] + partial; }
+    public LivingEntity mark(int slot) { return living(entityData.get(MARKS.get(slot))); }
+    public boolean marked() {
+        for (int i = 0; i < PRIMARY; ++i) if (mark(i) != null) return true;
+        return false;
+    }
+    public int parent(int slot) { return StormLinks.parent(entityData.get(CONNECTIONS), slot); }
+    public LivingEntity struck() { return living(entityData.get(STRUCK)); }
+    public boolean focused() { return entityData.get(PROGRESS) == StormFlow.DWELL; }
     public boolean firing() { return entityData.get(FIRING); }
     public int casterId() { return entityData.get(OWNER); }
-    public LivingEntity first() { return living(entityData.get(FIRST)); }
-    public LivingEntity second() { return living(entityData.get(SECOND)); }
     public LivingEntity hit() { return living(entityData.get(HIT)); }
     public float progress() { return entityData.get(PROGRESS) / (float) StormFlow.DWELL; }
     public int chargeTicks() { return entityData.get(CHARGE); }
@@ -192,23 +202,22 @@ public final class StormBreath extends Entity {
     }
     public long confirmedAge() { return level().getGameTime() - entityData.get(CONFIRMED); }
     public long sprayAge() { return Math.max(0, level().getGameTime() - entityData.get(START)); }
-    public int pinProgress() { return entityData.get(PIN); }
-    public LivingEntity chosen() { return living(entityData.get(CHOSEN)); }
     public long collapseAge() { return level().getGameTime() - entityData.get(COLLAPSE); }
+    public int victimSlot() { return entityData.get(VICTIM); }
+    public int returnTo(int slot) { return (int) ((entityData.get(RETURN_PATH.get(slot)) >>> 51) & 15) - 1; }
+    public int returnDepth(int slot) { return (int) (entityData.get(RETURN_PATH.get(slot)) >>> 55); }
     public Vec3 returnPoint(int i) {
         long v = entityData.get(RETURN_PATH.get(i));
-        return new Vec3(StormFlight.x(v), StormFlight.y(v), StormFlight.z(v));
+        return Vec3.atLowerCornerOf(entityData.get(RETURN_ORIGIN)).add(StormFlight.x(v), StormFlight.y(v), StormFlight.z(v));
     }
     public long boltAge() { return level().getGameTime() - entityData.get(STRIKE); }
-    public double arcStart(int index) { return (entityData.get(ORIGINS) >>> (index * 8) & 255) / 255.0; }
-    public int arc(int index) { return level().getGameTime() - entityData.get(ARC_TIME) < 5 ? entityData.get(ARCS.get(index)) : 0; }
     public long cooldown() { return Math.max(0, entityData.get(READY_AT) - level().getGameTime()); }
     public static int activeTicks(long cooldown) {
         return (int) Math.max(0, cooldown - (StormFlow.RECHARGE - StormFlow.OVERLOAD));
     }
     public int overloadLeft() { return activeTicks(cooldown()); }
     public boolean canOverload() {
-        return StormFlow.ready(cooldown(), firing(), first() != null && second() != null, chargeTicks());
+        return StormFlow.ready(cooldown(), firing(), marked(), chargeTicks());
     }
 
     private LivingEntity living(int id) {
@@ -217,15 +226,17 @@ public final class StormBreath extends Entity {
 
     void overload() {
         if (!canOverload()) return;
-        LivingEntity first = first();
-        LivingEntity second = second();
-        // Recheck the pair on the skill packet, even between two chain pulses.
-        if (!exposed(first) || !exposed(second)) return;
-        if (first != second && !targets.visible(first.getBoundingBox().getCenter(), second.getBoundingBox().getCenter())) return;
+        // Recheck exposure on the skill packet, even between pulses.
+        refresh(true, true);
+        List<LivingEntity> marked = new ArrayList<>();
+        for (int i = 0; i < PRIMARY; i++) if (network[i] != null) marked.add(network[i]);
+        if (marked.isEmpty()) return;
         setCharge(0);
         flow.restartStrikes();
-        entityData.set(DISCHARGE_A, first.getId());
-        if (second != first) entityData.set(DISCHARGE_B, second.getId());
+        LivingEntity primary = marked.contains(hit()) ? hit() : marked.get(0);
+        entityData.set(DISCHARGE_A, primary.getId());
+        entityData.set(DISCHARGE_B, marked.stream().filter(e -> e != primary)
+                .mapToInt(Entity::getId).findFirst().orElse(StormFlow.NONE));
         long ready = level().getGameTime() + StormFlow.RECHARGE;
         caster.getPersistentData().putLong(READY, ready);
         entityData.set(READY_AT, ready);
@@ -237,9 +248,8 @@ public final class StormBreath extends Entity {
         activation(DraconicArsenal.HOWL.get(), .96f, .58f);
 
         // Spend first, then resolve one bounded discharge through the regular damage path.
-        List<LivingEntity> marked = first == second ? List.of(first) : List.of(first, second);
         for (LivingEntity target : marked) {
-            damage.add(target, flow.dischargeDamage(target.getId()), 10);
+            damage.add(target, marked.size() == 1 ? 16 : 8, 10);
             caster.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(.55),
                     target.getZ(), 14, .38, .55, .38, .25);
         }
@@ -252,15 +262,28 @@ public final class StormBreath extends Entity {
     }
 
     private boolean exposed(LivingEntity target) {
-        return targets.valid(target) && caster.hasLineOfSight(target);
+        return targets.valid(target) && !target.isInvulnerable() && caster.hasLineOfSight(target);
     }
 
     private void confirmDamage(List<LivingEntity> priority, boolean overloaded, boolean heavy) {
+        confirmDamage(priority, overloaded, heavy, null);
+    }
+
+    private void confirmDamage(List<LivingEntity> priority, boolean overloaded, boolean heavy, LivingEntity recalled) {
+        float before = recalled == null ? 0 : recalled.getHealth() + recalled.getAbsorptionAmount();
         if (!damage.flush(priority, overloaded)) return;
+        // A different graze in this batch must not turn a blocked bite into a successful one.
+        if (recalled != null && recalled.getHealth() + recalled.getAbsorptionAmount() < before) {
+            entityData.set(COLLAPSE, level().getGameTime());
+            for (var cue : List.of(DraconicArsenal.CONTACT, DraconicArsenal.SURGE, DraconicArsenal.LOCK)) {
+                caster.connection.send(new ClientboundStopSoundPacket(cue.getId(), SoundSource.PLAYERS));
+            }
+            activation(DraconicArsenal.BITE.get(), 1f, .73f);
+        }
         long since = confirmedAge();
         entityData.set(CONFIRMED, level().getGameTime());
         // One feedback sound per volley, even if the chain hit eight targets.
-        if (overloadAge() >= 8 && (since >= 3 || (heavy && since > 0))) {
+        if (overloadAge() >= 8 && collapseAge() >= 8 && (since >= 3 || (heavy && since > 0))) {
             float pitch = heavy ? .83f : 1.03f + caster.getRandom().nextFloat() * .16f;
             caster.playNotifySound(DraconicArsenal.CONTACT.get(), SoundSource.PLAYERS, heavy ? .34f : .22f, pitch);
         }
@@ -290,8 +313,30 @@ public final class StormBreath extends Entity {
         if (!firing() && !isRemoved()) advance(false);
     }
 
-    private void validate(int id) {
-        if (id != StormFlow.NONE && !targets.valid(living(id))) flow.forget(id);
+    // Resample direction only across a small change between adjacent paid shots. A sample
+    // travels and stops just like a regular shot. It cannot charge, focus or add direct damage.
+    private void sweepGaps(Vec3 eye, Vec3 aim, boolean spraying) {
+        for (int i = gaps.length - 1; i >= 0; i--) {
+            Shot shot = gaps[i];
+            gaps[i] = null;
+            if (shot == null || shot.launched() < entityData.get(START)) continue;
+            var hit = targets.sweep(shot.position(), shot.position().add(shot.velocity()), null, true);
+            if (hit.target() != null && !hit.target().isInvulnerable()) {
+                flow.mark(hit.target().getId());
+                grazed = true;
+            } else if (!hit.stopped() && i + 2 < gaps.length) {
+                gaps[i + 2] = new Shot(hit.point(), shot.velocity(), shot.launched());
+                inFlight = true;
+            }
+        }
+        if (spraying && previousAim != null) {
+            int n = StormFlight.between(previousAim.dot(aim));
+            for (int i = 0; i < n; ++i) {
+                Vec3 dir = previousAim.lerp(aim, (i + 1.0) / (n + 1)).normalize();
+                gaps[i] = new Shot(eye, dir.scale(StormFlight.SPEED), level().getGameTime());
+            }
+        }
+        previousAim = spraying ? aim : null;
     }
 
     /** Resolve oldest first. If two distances converge this tick, only the newest can advance marks. */
@@ -302,12 +347,15 @@ public final class StormBreath extends Entity {
         List<SynchedEntityData.DataValue<?>> edges = null;
         inFlight = spraying;
         arrived = false;
+        grazed = false;
+        Vec3 aim = caster.getLookAngle();
+        sweepGaps(eye, aim, spraying);
         for (int i = flying.length - 1; i >= 0; i--) {
             Shot shot = flying[i];
             flying[i] = null;
             long sample = 0;
             if (shot != null) {
-                var collision = targets.sweep(shot.position(), shot.position().add(shot.velocity()), preferred);
+                var collision = targets.sweep(shot.position(), shot.position().add(shot.velocity()), preferred, false);
                 Vec3 offset = collision.point().subtract(eye);
                 sample = StormFlight.pack(offset.x, offset.y, offset.z, collision.stopped(), collision.target() != null);
                 if (!collision.stopped() && i + 1 < flying.length) {
@@ -315,11 +363,14 @@ public final class StormBreath extends Entity {
                     inFlight = true;
                 } else {
                     arrived = true;
-                    if (collision.target() != null) {
+                    if (collision.target() != null && !collision.target().isInvulnerable()) {
                         if (shot.launched() < entityData.get(START)) {
                             damage.add(collision.target(), .5f);
                         } else {
-                            damage.add(direct, .5f);
+                            if (direct != null) {
+                                damage.add(direct, .5f);
+                                flow.mark(direct.getId());
+                            }
                             direct = collision.target();
                         }
                     }
@@ -340,52 +391,95 @@ public final class StormBreath extends Entity {
             caster.serverLevel().getChunkSource().broadcast(this, new ClientboundSetEntityDataPacket(getId(), edges));
         }
         if (spraying) {
-            flying[0] = new Shot(eye, caster.getLookAngle().scale(StormFlight.SPEED), level().getGameTime());
+            flying[0] = new Shot(eye, aim.scale(StormFlight.SPEED), level().getGameTime());
         }
         return direct;
     }
 
-    private boolean routeOpen(LivingEntity victim) {
-        if (!exposed(victim) || victim.isInvulnerable()) return false;
-        LivingEntity a = living(flow.first()), b = living(flow.second());
-        if (!exposed(a) || !exposed(b)) return false;
-        Vec3 x = a.getBoundingBox().getCenter(), y = b.getBoundingBox().getCenter();
-        Vec3 z = victim.getBoundingBox().getCenter();
-        return targets.visible(x, y) && targets.visible(x, z) && targets.visible(y, z);
+    private boolean changed(boolean overloaded) {
+        for (int i = 0; i < PRIMARY; ++i) {
+            if (flow.id(i) != entityData.get(MARKS.get(i))) return true;
+        }
+        for (int i = 0; i < LIMIT; i++) {
+            if (network[i] != null && (!targets.valid(network[i]) || network[i].isInvulnerable() || i >= PRIMARY && !overloaded)) return true;
+        }
+        return false;
     }
 
-    private LivingEntity collapse(boolean overloaded) {
-        LivingEntity victim = living(flow.selection());
-        if (!routeOpen(victim)) return null;
-        // Keep the exact end positions for the returning arcs even after both marks disappear.
-        int[] ids = {flow.first(), flow.second(), victim.getId()};
-        for (int i = 0; i < ids.length; i++) {
-            Vec3 delta = living(ids[i]).getBoundingBox().getCenter().subtract(caster.getEyePosition());
-            entityData.set(RETURN_PATH.get(i), StormFlight.pack(delta.x, delta.y, delta.z, true, true));
+    private void refresh(boolean overloaded, boolean fill) {
+        int mask = 0;
+        for (int i = 0; i < PRIMARY; i++) {
+            LivingEntity target = living(flow.id(i));
+            if (target != null && exposed(target)) {
+                network[i] = target;
+                mask |= 1 << i;
+            } else {
+                network[i] = null;
+                if (flow.id(i) != StormFlow.NONE) flow.forget(i);
+            }
         }
-        entityData.set(COLLAPSE, level().getGameTime());
-        flow.collapse(victim.getId());
-        damage.add(victim, overloaded ? 16 : 12, 12);
-        if (overloadAge() >= 8) activation(DraconicArsenal.FALL.get(), .84f, .64f);
-        return victim;
+        links.build(mask, (i, j) -> targets.linkCost(network[i], network[j]));
+        if (overloaded && mask != 0) {
+            boolean search = fill && level().getGameTime() >= nextSearch;
+            targets.branches(network, links, search);
+            if (search) nextSearch = level().getGameTime() + StormFlow.PULSE;
+        }
+        else java.util.Arrays.fill(network, PRIMARY, LIMIT, null);
+        for (int i = 0; i < LIMIT; ++i) {
+            entityData.set(MARKS.get(i), network[i] == null ? StormFlow.NONE : network[i].getId());
+        }
+        entityData.set(CONNECTIONS, links.packed());
+    }
+
+    private LivingEntity collapse(LivingEntity direct, long now) {
+        if (!flow.canRecall(now)) return null;
+        int root = flow.slot(direct.getId());
+        if (root < 0) return null;
+        int count = links.orient(root);
+        if (count < 2) return null;
+        caster.getPersistentData().putLong(NEXT_RECALL, flow.recall(now));
+        // Snapshot the route so a kill, turn or new mark cannot drag the returning spark.
+        BlockPos origin = caster.blockPosition();
+        entityData.set(RETURN_ORIGIN, origin);
+        entityData.set(VICTIM, root);
+        for (int i = 0; i < LIMIT; i++) {
+            long point = 0;
+            if (i == root || links.route(i) != StormFlow.NONE) {
+                Vec3 delta = network[i].getBoundingBox().getCenter().subtract(Vec3.atLowerCornerOf(origin));
+                point = StormFlight.pack(delta.x, delta.y, delta.z, false, false)
+                        | (long) (links.route(i) + 1) << 51 | (long) links.depth(i) << 55;
+            }
+            entityData.set(RETURN_PATH.get(i), point);
+        }
+        damage.add(direct, StormFlow.biteDamage(count), 12);
+        return direct;
     }
 
     private void advance(boolean spraying) {
-        if (lastAdvanced == level().getGameTime()) return;
-        lastAdvanced = level().getGameTime();
-        validate(flow.first());
-        validate(flow.second());
+        long now = level().getGameTime();
+        if (lastAdvanced == now) return;
+        lastAdvanced = now;
         LivingEntity direct = fly(spraying);
         int hitId = direct == null ? StormFlow.NONE : direct.getId();
         boolean overloaded = overloadLeft() > 0;
-        setCharge(StormFlow.chargeAfterTick(chargeTicks(), direct != null && !direct.isInvulnerable(), overloaded));
-        boolean pin = spraying && caster.isShiftKeyDown();
-        LivingEntity recalled = spraying && !pin && entityData.get(CHOSEN) != StormFlow.NONE
-                && flow.selection() == entityData.get(CHOSEN) ? collapse(overloaded) : null;
-        float amount = flow.advance(hitId, overloaded, pin);
-        damage.add(direct, amount, flow.struck() ? 6 : 0);
-        if (flow.struck()) {
-            entityData.set(STRIKE, level().getGameTime());
+        setCharge(StormFlow.chargeAfterTick(chargeTicks(), direct != null, overloaded));
+        float amount = flow.advance(hitId, overloaded, grazed);
+        boolean dirty = changed(overloaded);
+        boolean wasLinked = entityData.get(CONNECTIONS) != 0;
+        boolean ready = flow.pulseReady(now);
+        // Check moving links before every damage event. An isolated mark needs no world search.
+        if (dirty || flow.struck() || ready && (wasLinked || overloaded && flow.marked() && now >= nextSearch)
+                || flow.marked() && now % StormFlow.PULSE == 0) {
+            refresh(overloaded, ready && (spraying || wasLinked));
+        }
+        boolean linked = entityData.get(CONNECTIONS) != 0;
+        boolean initial = linked && !wasLinked;
+        LivingEntity recalled = spraying && direct != null ? collapse(direct, now) : null;
+        boolean bolt = flow.struck() && recalled == null;
+        damage.add(direct, amount + (bolt ? StormFlow.BOLT_DAMAGE : 0), bolt ? 6 : 0);
+        if (bolt) {
+            entityData.set(STRUCK, hitId);
+            entityData.set(STRIKE, now);
             if (overloadAge() >= 8) {
                 float pitch = overloaded ? 1.13f : 1f;
                 caster.playNotifySound(DraconicArsenal.FALL.get(), SoundSource.PLAYERS, .61f, pitch);
@@ -393,81 +487,47 @@ public final class StormBreath extends Entity {
                         DraconicArsenal.FALL.get(), SoundSource.PLAYERS, .82f, pitch);
             }
         }
-        if (entityData.get(SECOND) != flow.second()) {
-            // Never move a fading bolt or an old branch to a newly acquired target.
-            entityData.set(ARC_TIME, -100L);
-            entityData.set(PULSE_TIME, -100L);
-            entityData.set(STRIKE, -100L);
-        }
-        List<LivingEntity> pulseTargets = flow.pulsed() ? pulse(overloaded) : List.of();
-        if (recalled != null) pulseTargets = List.of(recalled);
+        boolean pulsed = linked && ready;
+        List<LivingEntity> priority = pulsed ? pulse(overloaded, initial, now) : List.of();
+        if (recalled != null) priority = List.of(recalled);
         if (spraying) ++paidTicks;
         boolean fresh = direct != null && entityData.get(HIT) != hitId;
-        if (recalled != null || fresh || paidTicks % 4 == 0 || flow.pulsed() || flow.struck() || (!spraying && damage.hasPending())) {
-            confirmDamage(pulseTargets, overloaded, recalled != null || flow.pulsed() || flow.struck());
+        if (fresh || paidTicks % 4 == 0 || pulsed || flow.struck() || (!spraying && damage.hasPending())) {
+            confirmDamage(priority, overloaded, pulsed || flow.struck(), recalled);
         }
-        if (flow.expired()) flow.clear();
-        if (!spraying && !flow.linked() && !inFlight && !arrived && !damage.hasPending()) {
+        if (!spraying && !flow.marked() && !inFlight && !arrived && !damage.hasPending() && collapseAge() >= 10) {
             discard();
             return;
         }
-        if (entityData.get(SECOND) != flow.second() && flow.second() != StormFlow.NONE && overloadAge() >= 8) {
-            caster.playNotifySound(flow.focused() ? DraconicArsenal.FOCUS.get() : DraconicArsenal.LINK.get(),
-                    SoundSource.PLAYERS, .51f, 1f);
+        boolean focus = flow.dwell() == StormFlow.DWELL && (fresh || !focused());
+        if (spraying && (initial || focus) && overloadAge() >= 8 && collapseAge() >= 8 && now >= nextLockSound) {
+            var cue = initial ? DraconicArsenal.LINK : linked ? DraconicArsenal.LOCK : DraconicArsenal.FOCUS;
+            caster.playNotifySound(cue.get(), SoundSource.PLAYERS, .51f, 1f);
+            nextLockSound = now + 3;
         }
-        int chosen = flow.selection();
-        if (chosen != StormFlow.NONE && !routeOpen(living(chosen))) chosen = StormFlow.NONE;
-        if (chosen != StormFlow.NONE && entityData.get(CHOSEN) != chosen && overloadAge() >= 8) {
-            caster.playNotifySound(DraconicArsenal.FOCUS.get(), SoundSource.PLAYERS, .53f, 1.32f);
-        }
-        entityData.set(PIN, flow.pinned() ? flow.selectProgress() : -1);
-        entityData.set(CHOSEN, chosen);
-        entityData.set(FIRST, flow.first());
-        entityData.set(SECOND, flow.second());
         entityData.set(HIT, hitId);
         entityData.set(PROGRESS, flow.dwell());
     }
 
-    private List<LivingEntity> pulse(boolean overloaded) {
-        LivingEntity first = living(flow.first());
-        LivingEntity second = living(flow.second());
-        if (first == null || second == null || first == second) return List.of();
-        Vec3 from = first.getBoundingBox().getCenter();
-        Vec3 to = second.getBoundingBox().getCenter();
-        if (!targets.visible(from, to) || !caster.hasLineOfSight(first) || !caster.hasLineOfSight(second)) {
-            flow.clear();
-            return List.of();
-        }
-        long now = level().getGameTime();
-        caster.getPersistentData().putLong(NEXT_PULSE, now + StormFlow.PULSE);
-        List<LivingEntity> ends = List.of(first, second);
-        entityData.set(PULSE_TIME, level().getGameTime());
-        List<LivingEntity> hit = new ArrayList<>(ends);
-        hit.addAll(targets.along(from, to, ends));
-        for (int i = 0; i < hit.size(); i++) {
-            damage.add(hit.get(i), i < 2 ? StormFlow.endDamage(firing(), overloaded) : 5,
-                    i < 2 && flow.initialPulse() && firing() ? 6 : 0);
+    private List<LivingEntity> pulse(boolean overloaded, boolean initial, long now) {
+        caster.getPersistentData().putLong(NEXT_PULSE, flow.pulse(now));
+        entityData.set(PULSE_TIME, now);
+        int mask = links.connected();
+        int count = Integer.bitCount(mask & ((1 << PRIMARY) - 1));
+        float power = StormFlow.pulseDamage(count, firing(), overloaded);
+        List<LivingEntity> hit = new ArrayList<>(LIMIT);
+        for (int i = 0; i < LIMIT; i++) {
+            if ((mask & (1 << i)) == 0) continue;
+            hit.add(network[i]);
+            boolean temp = i >= PRIMARY;
+            int slow = firing() ? (temp ? 4 : initial ? 6 : 0) : 0;
+            damage.add(network[i], temp ? 5 : power, slow);
         }
         if (firing() && overloadAge() >= 8) {
             boolean accent = overloaded && overloadAge() >= 30 && overloadAge() % 40 < StormFlow.PULSE;
             caster.playNotifySound(accent ? DraconicArsenal.FALL.get() : DraconicArsenal.SURGE.get(),
                     SoundSource.PLAYERS, accent ? .67f : overloaded ? .48f : .39f, .92f + caster.getRandom().nextFloat() * .16f);
         }
-        if (!overloaded) return hit;
-        var arcs = targets.branches(from, to, hit);
-        int origins = 0;
-        for (int i = 0; i < ARCS.size(); i++) {
-            int id = 0;
-            if (i < arcs.size()) {
-                var arc = arcs.get(i);
-                id = arc.target().getId();
-                damage.add(arc.target(), 5, firing() ? 4 : 0);
-                origins |= arc.origin() << (i * 8);
-            }
-            entityData.set(ARCS.get(i), id);
-        }
-        entityData.set(ORIGINS, origins);
-        entityData.set(ARC_TIME, now);
         return hit;
     }
 

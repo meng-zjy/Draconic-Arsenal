@@ -8,7 +8,7 @@ public record StormGauge(Phase phase, float fraction, int seconds, float reserve
     private static final StormGauge HIDDEN = new StormGauge(Phase.HIDDEN, 0, 0, 0);
     private static final StormGauge READY = new StormGauge(Phase.READY, 1, 0, 1);
 
-    public static StormGauge resolve(long ticksUntilReady, boolean spraying, boolean hasBothMarks, int chargeTicks) {
+    public static StormGauge resolve(long ticksUntilReady, boolean spraying, boolean marked, int chargeTicks) {
         int remaining = (int) Math.min(StormFlow.RECHARGE, Math.max(0, ticksUntilReady));
         if (remaining > RECOVERY) {
             int active = remaining - RECOVERY;
@@ -19,7 +19,7 @@ public record StormGauge(Phase phase, float fraction, int seconds, float reserve
             return new StormGauge(Phase.RECHARGING, 1 - remaining / (float) RECOVERY, secondsLeft(remaining), reserve);
         }
         if (!spraying) return HIDDEN;
-        if (StormFlow.ready(remaining, true, hasBothMarks, chargeTicks)) return READY;
+        if (StormFlow.ready(remaining, true, marked, chargeTicks)) return READY;
         return new StormGauge(Phase.CHARGING, reserve, 0, reserve);
     }
 

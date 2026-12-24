@@ -10,16 +10,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Server-side aim and pulse selection. Only the main link can emit a branch. */
+/** Server-side aim and pulse selection. Only primary marks can emit a branch. */
 final class StormTargets {
     static final int RANGE = StormFlight.RANGE;
     private static final int MAX_CANDIDATES = 48;
     private static final int BRANCH_RANGE = 10;
-    private static final int MID_RANGE = 5;
     private final ServerPlayer player;
 
     StormTargets(ServerPlayer player) {
@@ -53,13 +51,13 @@ final class StormTargets {
     record Collision(Vec3 point, LivingEntity target, boolean stopped) {}
 
     /** Sweep only this tick's travel. A wall or a nearer mob always wins over aim retention. */
-    Collision sweep(Vec3 from, Vec3 dest, LivingEntity preferred) {
+    Collision sweep(Vec3 from, Vec3 dest, LivingEntity preferred, boolean between) {
         Vec3 to = clip(from, dest);
         LivingEntity best = null;
         Vec3 point = to;
         double closest = Double.MAX_VALUE;
         for (LivingEntity target : nearby(new AABB(from, to).inflate(.22), LivingEntity::isPickable)) {
-            double margin = target == preferred ? .22 : .09;
+            double margin = between ? 0 : target == preferred ? .22 : .09;
             Vec3 intersection = intersect(target, from, to, margin);
             if (intersection == null || intersection.distanceToSqr(from) >= closest || !player.hasLineOfSight(target)) continue;
             // Don't let the inflated hit box reach through the corner of a wall.
@@ -76,41 +74,71 @@ final class StormTargets {
         return box.contains(from) ? from : box.clip(from, to).orElse(null);
     }
 
-    List<LivingEntity> along(Vec3 from, Vec3 to, List<LivingEntity> ends) {
-        return nearby(new AABB(from, to).inflate(.32), target ->
-                !ends.contains(target) && intersect(target, from, to, .32) != null)
-                .stream().sorted(Comparator.comparingDouble(target -> target.distanceToSqr(from)))
-                .limit(3).toList();
+    double linkCost(LivingEntity a, LivingEntity b) {
+        Vec3 start = a.getBoundingBox().getCenter(), end = b.getBoundingBox().getCenter();
+        return visible(start, end) ? start.distanceToSqr(end) : Double.POSITIVE_INFINITY;
     }
 
-    record Arc(int origin, LivingEntity target, double distance) {}
-
-    List<Arc> branches(Vec3 a, Vec3 b, List<LivingEntity> hit) {
-        // One bounded query per pulse. Reject the empty corners of a diagonal link before the cap.
-        Vec3 axis = b.subtract(a);
-        double lengthSq = axis.lengthSqr();
-        var candidates = nearby(new AABB(a, b).inflate(BRANCH_RANGE), target -> {
-            if (hit.contains(target)) return false;
-            Vec3 p = target.getBoundingBox().getCenter();
-            return StormFlow.arcOrigin(p.distanceToSqr(a), p.distanceToSqr(b),
-                    lengthSq, BRANCH_RANGE, MID_RANGE) >= 0;
+    // A single bounded search at activation or on a pulse. No recursive queries from leaves.
+    void branches(LivingEntity[] marks, StormLinks links, boolean fill) {
+        int main = StormFlow.MARKS;
+        AABB area = null;
+        for (int i = 0; i < main; ++i) {
+            if (marks[i] == null) continue;
+            AABB box = marks[i].getBoundingBox();
+            area = area == null ? box : area.minmax(box);
+        }
+        int free = 0;
+        for (int i = main; i < marks.length; i++) {
+            LivingEntity extra = marks[i];
+            int source = valid(extra) && !extra.isInvulnerable() && player.hasLineOfSight(extra) ? source(marks, extra) : -1;
+            if (source < 0) {
+                marks[i] = null;
+                free++;
+            } else links.leaf(i - main, source);
+        }
+        if (area == null || !fill || free == 0) return;
+        var options = nearby(area.inflate(BRANCH_RANGE), target -> {
+            for (LivingEntity mark : marks) if (target == mark) return false;
+            return !target.isInvulnerable() && target.isPickable() && nearest(marks, target) <= BRANCH_RANGE * BRANCH_RANGE;
         });
-        List<Arc> options = new ArrayList<>(candidates.size());
-        for (LivingEntity target : candidates) {
-            Vec3 p = target.getBoundingBox().getCenter();
-            double da = p.distanceToSqr(a), db = p.distanceToSqr(b);
-            int origin = StormFlow.arcOrigin(da, db, lengthSq, BRANCH_RANGE, MID_RANGE);
-            Vec3 start = a.lerp(b, origin / 255.0);
-            options.add(new Arc(origin, target, p.distanceToSqr(start)));
+        options.sort(java.util.Comparator.comparingDouble((LivingEntity e) -> nearest(marks, e))
+                .thenComparingInt(LivingEntity::getId));
+        int i = main;
+        for (LivingEntity extra : options) {
+            if (!player.hasLineOfSight(extra)) continue;
+            int source = source(marks, extra);
+            if (source < 0) continue;
+            while (marks[i] != null) ++i;
+            marks[i] = extra;
+            links.leaf(i - main, source);
+            if (--free == 0) break;
         }
-        options.sort(Comparator.comparingDouble(Arc::distance).thenComparingInt(it -> it.target().getId()));
-        List<Arc> arcs = new ArrayList<>(3);
-        for (Arc arc : options) {
-            Vec3 to = arc.target().getBoundingBox().getCenter();
-            if (!visible(a.lerp(b, arc.origin() / 255.0), to)) continue;
-            arcs.add(arc);
-            if (arcs.size() == 3) break;
+    }
+
+    private double nearest(LivingEntity[] marks, LivingEntity target) {
+        Vec3 point = target.getBoundingBox().getCenter();
+        double best = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < StormFlow.MARKS; i++) {
+            if (marks[i] != null) best = Math.min(best, marks[i].getBoundingBox().getCenter().distanceToSqr(point));
         }
-        return arcs;
+        return best;
+    }
+
+    private int source(LivingEntity[] marks, LivingEntity target) {
+        Vec3 point = target.getBoundingBox().getCenter();
+        int best = -1;
+        double limit = BRANCH_RANGE * BRANCH_RANGE;
+        for (int i = 0; i < StormFlow.MARKS; i++) {
+            if (marks[i] == null) continue;
+            if (marks[i] == target) return -1;
+            Vec3 from = marks[i].getBoundingBox().getCenter();
+            double d = from.distanceToSqr(point);
+            if (d <= limit && visible(from, point)) {
+                limit = d;
+                best = i;
+            }
+        }
+        return best;
     }
 }

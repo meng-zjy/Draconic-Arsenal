@@ -153,10 +153,8 @@ public final class StormcallItem extends GunItem implements GunSkillItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        for (String key : List.of("marks", "sweep", "rise", "skill", "burst", "branch", "meter")) {
+        for (String key : List.of("marks", "rise")) {
             lines.add(Component.translatable("stormcall.draconic_arsenal." + key).withStyle(ChatFormatting.GRAY));
         }
-        lines.add(Component.translatable("stormcall.draconic_arsenal.energy", energy(stack), StormFlow.CELL)
-                .withStyle(ChatFormatting.RED));
     }
 }

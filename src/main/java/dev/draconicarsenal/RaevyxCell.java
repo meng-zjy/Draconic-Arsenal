@@ -18,7 +18,7 @@ final class RaevyxCell extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.draconic_arsenal.raevyx_cell.desc", StormFlow.CELL / 20)
+        lines.add(Component.translatable("item.draconic_arsenal.raevyx_cell.desc")
                 .withStyle(ChatFormatting.GRAY));
     }
 }

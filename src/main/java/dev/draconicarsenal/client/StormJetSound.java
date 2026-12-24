@@ -31,7 +31,7 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
         looping = true;
         relative = local;
         if (local) attenuation = Attenuation.NONE;
-        volume = .04f;
+        volume = .06f;
         updatePosition();
     }
 
@@ -94,8 +94,10 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
         updatePosition();
         int opening = breath.overloadAge();
         float strength = opening < 8 ? .035f : opening < 23 ? .45f : .81f;
-        volume = (local ? 1f : .68f) * strength * Math.min(1, ++age / 6f);
-        float target = breath.overloadLeft() > 0 ? 1.14f : breath.pinProgress() >= 0 ? .91f : 1f;
+        long bite = breath.collapseAge();
+        if (bite < 9) strength *= .14f + .86f * Math.max(0, bite - 4) / 5f;
+        volume = (local ? 1.22f : .82f) * strength * Math.min(1, ++age / 5f);
+        float target = breath.overloadLeft() > 0 ? 1.14f : breath.focused() ? 1.035f : 1f;
         pitch += .25f * (target - pitch);
     }
 }

@@ -87,39 +87,38 @@ public final class StormRenderer extends EntityRenderer<StormBreath> {
             }
         }
         float closing = spell.collapseAge() + partial;
-        if (closing >= 0 && closing < 7) {
-            Vec3 hit = spell.returnPoint(2);
-            for (int i = 0; i < 2; i++) {
-                Vec3 endpoint = spell.returnPoint(i);
-                if (closing < 4) effects.arc(endpoint.lerp(hit, closing * .25), hit, closing, 97 + i, false);
+        if (closing >= 0 && closing < 9 && spell.victimSlot() >= 0) {
+            int depth = 1;
+            for (int i = 0; i < StormBreath.LIMIT; i++) depth = Math.max(depth, spell.returnDepth(i));
+            for (int i = 0; i < StormBreath.LIMIT; i++) {
+                int to = spell.returnTo(i);
+                if (to < 0) continue;
+                float progress = closing / 3.5f * depth - depth + spell.returnDepth(i);
+                effects.returnStroke(spell.returnPoint(i).subtract(origin), spell.returnPoint(to).subtract(origin), progress, i);
             }
-            effects.shards(hit, closing, 1.22);
-            effects.claw(hit, closing, true);
-            effects.impact(hit, forward, closing, 1.13, true, true);
+            if (closing >= 2) effects.bite(spell.returnPoint(spell.victimSlot()).subtract(origin), closing - 2);
         }
-        var first = spell.first();
-        var second = spell.second();
-        if (first == null || second == null) return;
-        if (first == second) {
-            if (spell.boltAge() < 8) strike(spell, first, effects, origin, partial, false, detail, spell.boltAge());
-            return;
-        }
-        Vec3 a = center(first, partial).subtract(origin);
-        Vec3 b = center(second, partial).subtract(origin);
+        Entity bolt = spell.struck();
+        if (bolt != null && spell.boltAge() < 8) strike(spell, bolt, effects, origin, partial, false, detail, spell.boltAge());
         float wave = spell.pulseAge() + partial;
-        effects.chain(a, b, wave, spell.markAge(partial), overloaded || spell.pinProgress() >= 0);
-        effects.ground(first.getPosition(partial).subtract(origin), wave, false);
-        effects.ground(second.getPosition(partial).subtract(origin), wave, false);
-        // A heavy return stroke accents every fourth live pulse. It never applies extra damage.
-        long pulseTick = spell.overloadAge() - spell.pulseAge();
-        if (overloaded && spell.firing() && pulseTick >= 40 && pulseTick % 40 < 10 && wave < 8) {
-            strike(spell, pulseTick < 80 ? first : second, effects, origin, partial, false, detail, spell.pulseAge());
-        }
-        for (int i = 0; i < 3; i++) {
-            int id = spell.arc(i);
-            if (id == 0) continue;
-            Entity other = spell.level().getEntity(id);
-            if (other != null) effects.arc(a.lerp(b, spell.arcStart(i)), center(other, partial).subtract(origin), wave, i, true);
+        int lit = 0;
+        for (int i = 0; i < StormBreath.LIMIT; i++) {
+            int parent = spell.parent(i);
+            if (parent < 0) continue;
+            var target = spell.mark(i);
+            var from = spell.mark(parent);
+            if (target == null || from == null) continue;
+            Vec3 a = center(from, partial).subtract(origin);
+            Vec3 b = center(target, partial).subtract(origin);
+            boolean temp = i >= StormBreath.PRIMARY;
+            effects.chain(a, b, wave, Math.min(spell.markAge(i, partial), spell.markAge(parent, partial)), overloaded, temp);
+            if ((lit & (1 << i)) == 0) effects.ground(target.getPosition(partial).subtract(origin), wave, false);
+            if ((lit & (1 << parent)) == 0) effects.ground(from.getPosition(partial).subtract(origin), wave, false);
+            long pulseTick = spell.overloadAge() - spell.pulseAge();
+            if (lit == 0 && overloaded && spell.firing() && pulseTick >= 40 && pulseTick % 40 < 10 && wave < 8) {
+                strike(spell, pulseTick < 80 ? from : target, effects, origin, partial, false, detail, spell.pulseAge());
+            }
+            lit |= (1 << i) | (1 << parent);
         }
     }
 

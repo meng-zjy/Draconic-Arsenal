@@ -17,8 +17,8 @@ final class StormPlume {
     private final double projection;
     private final boolean active;
     private final boolean focused;
-    private final double compression;
     private final float time;
+    private final float visibility;
 
     StormPlume(StormAtlas atlas, Vec3 anchor, Vec3 mouth, Vec3 forward, boolean local,
                double projection, StormBreath spell, float partial, StormEffects effects, int detail) {
@@ -30,10 +30,11 @@ final class StormPlume {
         this.projection = projection;
         this.offset = mouth.subtract(anchor);
         this.active = spell.overloadLeft() > 0;
-        var target = spell.first();
-        this.focused = target != null && target == spell.second() && target == spell.hit();
-        this.compression = focused ? Math.max(0, 1 - spell.markAge(partial) / 5.0) : 0;
+        this.focused = spell.focused();
         this.time = spell.sprayAge() + partial;
+        float biting = spell.collapseAge() + partial;
+        visibility = biting < 7 ? .16f + .84f * Math.max(0, biting - 3) / 4
+                : 1f;
         this.effects = effects;
         this.detail = detail;
     }
@@ -86,15 +87,15 @@ final class StormPlume {
             double span = Math.max(.02, a.distanceTo(end) / StormFlight.SPEED);
             Vec3 direction = to.subtract(from);
             if (direction.lengthSqr() > .00001) {
-                scatter(from, to, i, Math.min(1, span));
+                stream(from, to, i, Math.min(1, span), reach, stopped);
             }
-            if (stopped) {
+            if (stopped && visibility > .55f) {
                 boolean hit = StormFlight.hit(sample);
                 float age = hit ? spell.confirmedAge() + partial : time % 5;
                 Vec3 face = end.add(atlas.eye.subtract(end).normalize().scale(.085));
                 double size = Math.min(hit ? .56 : .38, end.distanceTo(atlas.eye) * .086);
                 // Contact stays attached to the actual intercepted surface.
-                effects.impact(face, direction, age, size * .88, active, hit);
+                effects.impact(face, direction, age, size * .79, active, hit);
                 if (age >= 0 && age < 5 && (!hit || spell.hit() != null)) {
                     atlas.face(face, size * .73, (int) (age * .8f) * 16, 64, 16, 255);
                     if (hit) effects.shards(face, age, size);
@@ -110,58 +111,76 @@ final class StormPlume {
         return ((n ^ n >>> 15) & 65535) / 65536.0;
     }
 
-    // A particle keeps its launch seed as it crosses a new server sample every tick.
-    // Shortened segments clip the cloud at the wall. There is no solid tube underneath.
-    private void scatter(Vec3 a, Vec3 b, int index, double span) {
+    // The four-tick arcs share world-space knots between adjacent flight samples.
+    // Stagger their leading and trailing edges so there's no permanent, solid beam.
+    private void stream(Vec3 a, Vec3 b, int index, double span, double reach, boolean stopped) {
         Vec3 axis = b.subtract(a).normalize();
-        Vec3 horizontal = StormAtlas.right(axis);
-        Vec3 vertical = axis.cross(horizontal);
-        int count = detail == 0 ? 9 : detail == 1 ? 21 : 36;
-        Vec3 sparkFrom = null, sparkTo = null;
-        int band = (int) (time * .76) + index * 151;
-        double sparkAt = .08 + .49 * unit(band);
-        for (int j = 0; j < count; j++) {
-            double phase = time + (j + .68 * unit(j * 7)) / count;
-            int born = (int) phase - index;
-            double step = phase - (int) phase;
-            if (step > span) continue;
-            double u = step / span;
-            int key = born * 1619 + j * 101;
-            double angle = unit(key) * Math.PI * 2 + .28 * (index + step);
-            double drift = Math.sqrt(unit(key + 1));
-            Vec3 p = a.lerp(b, blend(a, b, u));
-            double distance = p.distanceTo(atlas.eye);
-            double travel = (index + step) * StormFlight.SPEED;
-            double radius = Math.min(.79, .083 + .096 * travel);
-            if (local) {
-                double angleLimit = (.035 + .046 * Math.min(1, travel / 3)) / projection;
-                radius = Math.min(radius, distance * angleLimit);
-                radius *= 1 - .37 * Math.min(1, Math.max(0, (travel - 6) / 4));
-            }
-            radius *= focused ? .87 + .13 * compression : 1;
-            double spread = radius * drift;
-            Vec3 pos = p.add(horizontal.scale(spread * Math.cos(angle)))
-                    .add(vertical.scale(spread * Math.sin(angle))).add(0, radius * drift * .15, 0);
-            boolean flake = unit(key + 2) < .41;
-            double width = local ? Math.min(.29, distance * .0215 / projection) : Math.min(.26, .074 + travel * .022);
-            double size = width * (.66 + 1.05 * unit(key + 3)) * (flake ? .83 : 1);
-            int column = 128 + 8 * (key & 15);
-            int row = 64 + (active ? 8 : 0) + (flake ? 16 : 0);
-            int alpha = (int) (255 - drift * 48);
-            atlas.face(pos, size, column, row, 8, alpha);
-            if (detail == 2 && !flake && j % 2 == 0) {
-                Vec3 satellite = pos.add(horizontal.scale(size * .54)).add(vertical.scale(size * Math.sin(key)));
-                atlas.face(satellite, size * .85, column, row + 16, 8, 224);
-            }
-            // Join only two nearby sparks during overload. No inter-segment strokes.
-            if (active && detail > 0 && (!local || index < 4)) {
-                if (u >= sparkAt && u < sparkAt + .12) sparkFrom = pos;
-                if (u >= sparkAt + .24 && u < sparkAt + .36) sparkTo = pos;
+        Vec3 side = axis.cross(atlas.eye.subtract(a)).normalize();
+        if (side.lengthSqr() < .01) side = StormAtlas.right(axis);
+        Vec3 up = axis.cross(side);
+        int strands = (detail == 0 ? 2 : 3) + (active ? 1 : 0);
+        int sections = Math.max(2, (int) Math.ceil(span * (detail == 0 ? 3 : 4)));
+        double first = index * StormFlight.SPEED;
+        double last = first + span * StormFlight.SPEED;
+        double length = Math.max(last, reach);
+        for (int i = 0; i < strands; ++i) {
+            double phase = time + 4.0 * i / strands;
+            int seed = (int) Math.floor(phase / 4) * 7417 + i * 343;
+            double age = phase % 4;
+            double rear = Math.max(0, (age - 2.35) / 1.65);
+            double front = Math.min(1, .24 + age / 1.43);
+            double tilt = local ? (unit(seed + 19) - .5) * 1.65 : unit(seed + 19) * 6.283;
+            double offset = (.58 + .53 * unit(seed + 8)) * (i % 2 == 0 ? 1 : -1);
+            boolean hot = active && i % 2 == 0;
+            int row = hot ? 0 : i == 0 || active ? 1 : 2;
+            int alpha = (int) (visibility * (hot ? 255 : 225) * Math.min(1, (4 - age) * 1.6));
+            Vec3 prev = null;
+            double prevWidth = 0;
+            for (int j = 0; j <= sections; j++) {
+                double t = (double) j / sections;
+                double distance = first + (last - first) * t;
+                double u = Math.min(1, distance / length);
+                int key = seed + (index * 4 + (j == sections ? 4 : j)) * 127;
+                Vec3 p = a.lerp(b, blend(a, b, t));
+                double depth = p.distanceTo(atlas.eye);
+                double spread = Math.min(active ? 1.28 : 1.08, length * .116);
+                if (local) spread = Math.min(spread, depth * (active ? .148 : .113) / projection);
+                spread *= (focused ? .84 : 1) * Math.min(1, distance * .91);
+                if ((stopped && j == sections) || (j == 0 && index == 0)) spread = 0;
+                double broad = Math.sin(Math.PI * u) * offset;
+                double twist = tilt + .88 * Math.sin(6 * u + seed);
+                double x = broad * Math.cos(twist) + .55 * (unit(key) - .5);
+                double y = broad * Math.sin(twist) + .68 * (unit(key + 12) - .5);
+                Vec3 knot = p.add(side.scale(spread * x)).add(up.scale(spread * y));
+                double width = Math.min(hot ? .176 : .143, depth * (local ? .026 : .028) / projection);
+                width *= (.63 + unit(key + 11) * .49) * (i > 1 ? .74 : 1);
+                if (prev != null && u >= rear && u <= front && alpha > 8) {
+                    atlas.strip(prev, knot, side.scale(prevWidth), side.scale(width),
+                            128.05 + (key & 3) * 32, .05 + row * 16, 31.9, 15.9, alpha);
+                    if (detail > 0 && j == 2 && unit(key + 44) < (active ? .37 : .19)) {
+                        Vec3 fork = knot.add(side.scale(spread * (unit(key + 9) - .5) * 1.87))
+                                .add(up.scale(spread * .47)).add(axis.scale(a.distanceTo(b) * .23));
+                        atlas.strip(knot, fork, side.scale(width * .84), side.scale(width * .09),
+                                128.05, row * 16 + .05, 31.9, 15.9, alpha);
+                    }
+                }
+                prev = knot;
+                prevWidth = width;
             }
         }
-        if (sparkFrom != null && sparkTo != null && span > .48) {
-            double r = Math.min(.115, sparkFrom.distanceTo(atlas.eye) * .017 / projection);
-            effects.spark(sparkFrom, sparkTo, r, band);
+        // Sparse incandescent flecks preserve travel direction through the shifting arcs.
+        int count = detail == 0 ? 1 : detail == 1 ? 3 : 5;
+        for (int i = 0; i < count; ++i) {
+            double travel = time - index + i / (double) count;
+            double t = travel - Math.floor(travel);
+            if (t >= span) continue;
+            int key = (int) Math.floor(travel) * 233 + i * 19;
+            Vec3 p = a.lerp(b, blend(a, b, t / span));
+            double d = atlas.eye.distanceTo(p);
+            double r = Math.min(.59, d * .076 / projection);
+            p = p.add(side.scale(r * (unit(key) - .5) * 2)).add(up.scale(r * (unit(key + 8) - .5) * 2));
+            double size = Math.min(.107, d * .012 / projection) * (.47 + .71 * unit(key + 5));
+            atlas.face(p, size, 128 + 8 * (active ? Math.floorMod(key, 6) : (key & 7)), active ? 304 : 80, 8, (int) (233 * visibility));
         }
     }
 
