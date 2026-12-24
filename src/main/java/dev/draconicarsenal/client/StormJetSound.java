@@ -22,16 +22,19 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
     private static final Map<StormBreath, StormJetSound> channels = new HashMap<>();
     private final StormBreath breath;
     private final boolean local;
+    private final boolean overloaded;
     private int age;
 
-    private StormJetSound(StormBreath breath, boolean local) {
-        super(DraconicArsenal.SWEEP.get(), SoundSource.PLAYERS, RandomSource.create());
+    private StormJetSound(StormBreath breath, boolean local, boolean overloaded) {
+        super(overloaded ? DraconicArsenal.OVERLOAD_LOOP.get() : DraconicArsenal.SWEEP.get(),
+                SoundSource.PLAYERS, RandomSource.create());
         this.breath = breath;
         this.local = local;
+        this.overloaded = overloaded;
         looping = true;
         relative = local;
         if (local) attenuation = Attenuation.NONE;
-        volume = .06f;
+        volume = local ? .30f : .20f;
         updatePosition();
     }
 
@@ -60,18 +63,23 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
         for (var entry : channels.entrySet()) {
             var channel = entry.getKey();
             var current = entry.getValue();
-            boolean audible = channel.firing() && channel.sprayAge() >= 2
+            // The opening thunder is a one-shot sent by the server. Starting or resuming
+            // a loop late must never retrigger it, even when joining mid-overload.
+            boolean overloaded = channel.overloadLeft() > 0;
+            boolean audible = channel.firing() && channel.sprayAge() >= 4
+                    && channel.overloadAge() >= StormBreath.OVERLOAD_CUE_TICKS
                     && mc.player.distanceToSqr(channel) < 24 * 24
                     && mc.options.getSoundSourceVolume(SoundSource.PLAYERS) > 0
                     && mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0;
-            if (!audible) {
-                if (current != null) {
-                    current.stop();
-                    entry.setValue(null);
-                }
-            } else if (current == null || current.isStopped()
+            if (current != null && (!audible || current.overloaded != overloaded)) {
+                current.stop();
+                entry.setValue(null);
+                current = null;
+            }
+            if (!audible) continue;
+            if (current == null || current.isStopped()
                     || channel.tickCount % 20 == 0 && !sounds.isActive(current)) {
-                var sound = new StormJetSound(channel, mc.player.getId() == channel.casterId());
+                var sound = new StormJetSound(channel, mc.player.getId() == channel.casterId(), overloaded);
                 entry.setValue(sound);
                 sounds.play(sound);
             }
@@ -92,12 +100,12 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
             return;
         }
         updatePosition();
-        int opening = breath.overloadAge();
-        float strength = opening < 8 ? .035f : opening < 23 ? .45f : .81f;
+        float strength = Math.min(1f, ++age / 2f);
+        if (overloaded) strength *= Math.min(1f, breath.overloadLeft() / 3f);
         long bite = breath.collapseAge();
         if (bite < 9) strength *= .14f + .86f * Math.max(0, bite - 4) / 5f;
-        volume = (local ? 1.22f : .82f) * strength * Math.min(1, ++age / 5f);
-        float target = breath.overloadLeft() > 0 ? 1.14f : breath.focused() ? 1.035f : 1f;
+        volume = (local ? 1f : .68f) * strength;
+        float target = !overloaded && breath.focused() ? 1.025f : 1f;
         pitch += .25f * (target - pitch);
     }
 }

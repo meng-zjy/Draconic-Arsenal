@@ -28,6 +28,7 @@ public final class DraconicArsenal {
     public static final RegistryObject<SoundEvent> PULSE = sound("storm_pulse");
     public static final RegistryObject<SoundEvent> GATHER = sound("storm_gather");
     public static final RegistryObject<SoundEvent> SWEEP = sound("storm_sweep");
+    public static final RegistryObject<SoundEvent> OVERLOAD_LOOP = sound("storm_overload_loop");
     public static final RegistryObject<SoundEvent> FOCUS = sound("storm_focus");
     public static final RegistryObject<SoundEvent> LINK = sound("storm_link");
     public static final RegistryObject<SoundEvent> LOCK = sound("storm_lock");

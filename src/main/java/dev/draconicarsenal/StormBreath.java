@@ -34,6 +34,7 @@ public final class StormBreath extends Entity {
     private static final String NEXT_RECALL = "draconic_arsenal:next_recall";
     public static final int PRIMARY = StormFlow.MARKS;
     public static final int LIMIT = StormLinks.TOTAL;
+    public static final int OVERLOAD_CUE_TICKS = 9;
     private static final List<EntityDataAccessor<Integer>> MARKS = IntStream.range(0, LIMIT)
             .mapToObj(i -> integer()).toList();
     private static final EntityDataAccessor<Integer> CONNECTIONS = integer();
@@ -138,7 +139,7 @@ public final class StormBreath extends Entity {
             channel.setPos(player.getEyePosition());
             if (!player.level().addFreshEntity(channel)) return;
             player.getPersistentData().putInt(ACTIVE, channel.getId());
-            if (channel.overloadAge() >= 9) channel.activation(DraconicArsenal.PULSE.get(), .96f, .79f);
+            channel.playOpening();
         } else if (!channel.firing()) {
             // The group outlives a short pause. Focus always starts from a fresh hit.
             channel.flow.breakFocus();
@@ -148,7 +149,7 @@ public final class StormBreath extends Entity {
             channel.entityData.set(DISCHARGE_A, StormFlow.NONE);
             channel.entityData.set(DISCHARGE_B, StormFlow.NONE);
             channel.entityData.set(STRIKE, -100L);
-            if (channel.overloadAge() >= 9) channel.activation(DraconicArsenal.PULSE.get(), .96f, .79f);
+            channel.playOpening();
         }
         if (channel.paidTicks == 0) {
             channel.flow.deadlines(player.getPersistentData().getLong(NEXT_PULSE),
@@ -160,8 +161,8 @@ public final class StormBreath extends Entity {
     static void release(ServerPlayer player) {
         StormBreath channel = current(player);
         if (channel == null || !channel.firing()) return;
-        if (channel.paidTicks >= 5 && channel.overloadAge() >= 9 && channel.collapseAge() >= 8) {
-            channel.activation(DraconicArsenal.TAIL.get(), .57f, .43f);
+        if (channel.paidTicks >= 5 && channel.overloadAge() >= OVERLOAD_CUE_TICKS && channel.collapseAge() >= 8) {
+            channel.activation(DraconicArsenal.TAIL.get(), .85f, .61f);
         }
         channel.flow.breakFocus();
         channel.previousAim = null;
@@ -242,10 +243,12 @@ public final class StormBreath extends Entity {
         entityData.set(READY_AT, ready);
         // A chain pulse can arrive just before the skill packet in the same tick.
         // Cut only this player's private feedback before playing the opening.
-        caster.connection.send(new ClientboundStopSoundPacket(DraconicArsenal.CONTACT.getId(), SoundSource.PLAYERS));
-        caster.connection.send(new ClientboundStopSoundPacket(DraconicArsenal.SURGE.getId(), SoundSource.PLAYERS));
-        activation(DraconicArsenal.GATHER.get(), 1f, .75f);
-        activation(DraconicArsenal.HOWL.get(), .96f, .58f);
+        for (var cue : List.of(DraconicArsenal.CONTACT, DraconicArsenal.SURGE, DraconicArsenal.INHALE)) {
+            caster.connection.send(new ClientboundStopSoundPacket(cue.getId(), SoundSource.PLAYERS));
+        }
+        // Keep the crack above the local firing loop without widening its multiplayer range.
+        activation(DraconicArsenal.GATHER.get(), 1.48f, .86f);
+        activation(DraconicArsenal.HOWL.get(), .22f, .16f);
 
         // Spend first, then resolve one bounded discharge through the regular damage path.
         for (LivingEntity target : marked) {
@@ -254,6 +257,10 @@ public final class StormBreath extends Entity {
                     target.getZ(), 14, .38, .55, .38, .25);
         }
         confirmDamage(marked, true, true);
+    }
+
+    private void playOpening() {
+        if (overloadAge() >= OVERLOAD_CUE_TICKS) activation(DraconicArsenal.PULSE.get(), 1.14f, .79f);
     }
 
     private void activation(SoundEvent event, float localVolume, float nearbyVolume) {
@@ -278,12 +285,13 @@ public final class StormBreath extends Entity {
             for (var cue : List.of(DraconicArsenal.CONTACT, DraconicArsenal.SURGE, DraconicArsenal.LOCK)) {
                 caster.connection.send(new ClientboundStopSoundPacket(cue.getId(), SoundSource.PLAYERS));
             }
-            activation(DraconicArsenal.BITE.get(), 1f, .73f);
+            float volume = overloadAge() < OVERLOAD_CUE_TICKS ? .32f : 1f;
+            activation(DraconicArsenal.BITE.get(), volume, .73f * volume);
         }
         long since = confirmedAge();
         entityData.set(CONFIRMED, level().getGameTime());
         // One feedback sound per volley, even if the chain hit eight targets.
-        if (overloadAge() >= 8 && collapseAge() >= 8 && (since >= 3 || (heavy && since > 0))) {
+        if (overloadAge() >= OVERLOAD_CUE_TICKS && collapseAge() >= 8 && (since >= 3 || (heavy && since > 0))) {
             float pitch = heavy ? .83f : 1.03f + caster.getRandom().nextFloat() * .16f;
             caster.playNotifySound(DraconicArsenal.CONTACT.get(), SoundSource.PLAYERS, heavy ? .34f : .22f, pitch);
         }
@@ -480,7 +488,7 @@ public final class StormBreath extends Entity {
         if (bolt) {
             entityData.set(STRUCK, hitId);
             entityData.set(STRIKE, now);
-            if (overloadAge() >= 8) {
+            if (overloadAge() >= OVERLOAD_CUE_TICKS) {
                 float pitch = overloaded ? 1.13f : 1f;
                 caster.playNotifySound(DraconicArsenal.FALL.get(), SoundSource.PLAYERS, .61f, pitch);
                 level().playSound(caster, direct.getX(), direct.getY(), direct.getZ(),
@@ -500,7 +508,7 @@ public final class StormBreath extends Entity {
             return;
         }
         boolean focus = flow.dwell() == StormFlow.DWELL && (fresh || !focused());
-        if (spraying && (initial || focus) && overloadAge() >= 8 && collapseAge() >= 8 && now >= nextLockSound) {
+        if (spraying && (initial || focus) && overloadAge() >= OVERLOAD_CUE_TICKS && collapseAge() >= 8 && now >= nextLockSound) {
             var cue = initial ? DraconicArsenal.LINK : linked ? DraconicArsenal.LOCK : DraconicArsenal.FOCUS;
             caster.playNotifySound(cue.get(), SoundSource.PLAYERS, .51f, 1f);
             nextLockSound = now + 3;
@@ -523,7 +531,7 @@ public final class StormBreath extends Entity {
             int slow = firing() ? (temp ? 4 : initial ? 6 : 0) : 0;
             damage.add(network[i], temp ? 5 : power, slow);
         }
-        if (firing() && overloadAge() >= 8) {
+        if (firing() && overloadAge() >= OVERLOAD_CUE_TICKS) {
             boolean accent = overloaded && overloadAge() >= 30 && overloadAge() % 40 < StormFlow.PULSE;
             caster.playNotifySound(accent ? DraconicArsenal.FALL.get() : DraconicArsenal.SURGE.get(),
                     SoundSource.PLAYERS, accent ? .67f : overloaded ? .48f : .39f, .92f + caster.getRandom().nextFloat() * .16f);

@@ -6,11 +6,11 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.16 试玩版
+## 回霆 0.2.17 试玩版
 
 [核心战斗实机演示](docs/stormcall-0.2.15.mp4) · [回链交互演示](docs/stormcall-link-study.html) · [雷龙喷射对照](docs/stormcall-iaf-study.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-[回霆实机音效对比](docs/stormcall-0216-audio-ab.mp3)　前 10 秒为旧版，约第 11 秒开始播放新版，第 17 秒左右开启超载。两段使用相同的游戏音量与导出增益，关闭了音乐、环境声和敌对生物音效。新版取消喷射中的风声循环，用近雷和电火花表现放电，并将每次落雷缩短到 0.38 秒。
+[0.2.17 回霆实机试听](docs/stormcall-0217-live.mp3)　这次试射约第 4.5 秒按下枪技键。短促的电裂声后接一记重雷，随后切换到独立的超载吐息。约第 10.5 秒恢复常态，最后松开右键。超载期间松手重喷不会重复播放起手惊雷。
 
 **基本操作**　主手按住右键持续喷射。扫过敌人即可挂上雷印，最多五枚。停在目标身上约 0.2 秒进入集火，雷链会自动连接已有雷印。
 
@@ -34,6 +34,8 @@ JDK 17 下离线执行 build prepareRunClient 和 checkStormFlow 已通过。独
 
 <details>
 <summary>旧版截图和设计资料</summary>
+
+[0.2.16 实机音效对比](docs/stormcall-0216-audio-ab.mp3)
 
 [0.2.13 实录](docs/stormcall-0.2.13.mp4) · [0.2.13 粒子与收链截图](docs/stormcall-0213-live.png)
 
@@ -126,7 +128,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.16.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.2.17.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

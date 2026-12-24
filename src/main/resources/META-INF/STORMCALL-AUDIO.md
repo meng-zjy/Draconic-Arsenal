@@ -1,5 +1,19 @@
 # Stormcall audio attribution / 回霆音效来源
 
+## 0.2.17 回霆分段音效
+
+本版采用项目作者提供的五段 `huiting` 音效。完整的 8 秒样带用于核对分段和衔接。游戏根据开火、超载与松手分别触发声音，超载时机由玩家决定。
+
+| 游戏事件 | 源文件 | 处理 |
+|---|---|---|
+| `storm_pulse` | `huiting_start.wav` | 保留 0.30 秒起音，末端与常态循环衔接。 |
+| `storm_sweep` | `huiting_loop.wav` | 常态循环 4.20 秒，保留原接缝。 |
+| `storm_gather` | `huiting_overload_start.wav` | 先响电裂，约 65 毫秒后接原片的主雷，叠加近雷，保留 0.65 秒含尾音的完整起手。 |
+| `storm_overload_loop` | `huiting_overload_loop.wav` | 超载循环 2.50 秒，在起手后约 0.45 秒淡入。 |
+| `storm_tail` | `huiting_stop.wav` | 剪除末尾静音，保留 0.20 秒收束声。 |
+
+五段音效均转为 48 kHz 单声道 Vorbis，并调整增益和峰值。起手另使用下方署名的 InspectorJ 近雷录音（CC BY 3.0）与 Brian MacIntosh 的特斯拉线圈录音（CC0），经裁切、变速、滤波和分层混音。原有的 `storm_howl` 降低音量作为背景龙吼。下方第三方素材许可仅适用于相应的原作品。
+
 ## 0.2.16 近雷与放电
 
 回霆沿用下方列出的授权素材。开火、落雷和超载起手取自 InspectorJ 近雷录音中的两次雷击，叠加 BMacZero 的特斯拉线圈放电和 rubberduck 的烟花爆响。两条喷射循环用 trazzz123 的怪兽喉音、短雷和不等间隔的电火花混音，移除了原先的风声循环和炉火底噪。雷龙吐息仅作动作和声音节奏参考。成品未使用群龙或冰火传说的音频采样。

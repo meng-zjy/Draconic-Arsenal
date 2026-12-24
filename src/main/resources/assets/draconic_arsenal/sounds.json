@@ -14,8 +14,13 @@
   "storm_sweep": {
     "subtitle": "subtitles.draconic_arsenal.sweep",
     "sounds": [
-      "draconic_arsenal:storm_sweep",
-      "draconic_arsenal:storm_sweep_alt"
+      "draconic_arsenal:storm_sweep"
+    ]
+  },
+  "storm_overload_loop": {
+    "subtitle": "subtitles.draconic_arsenal.overload_loop",
+    "sounds": [
+      "draconic_arsenal:storm_overload_loop"
     ]
   },
   "storm_fall": {
