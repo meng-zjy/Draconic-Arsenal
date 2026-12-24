@@ -80,8 +80,7 @@
   "storm_bite": {
     "subtitle": "subtitles.draconic_arsenal.bite",
     "sounds": [
-      "draconic_arsenal:storm_bite",
-      "draconic_arsenal:storm_bite_alt"
+      "draconic_arsenal:storm_bite"
     ]
   }
 }
