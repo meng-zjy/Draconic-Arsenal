@@ -285,7 +285,7 @@ public final class StormBreath extends Entity {
             for (var cue : List.of(DraconicArsenal.CONTACT, DraconicArsenal.SURGE, DraconicArsenal.LOCK)) {
                 caster.connection.send(new ClientboundStopSoundPacket(cue.getId(), SoundSource.PLAYERS));
             }
-            float volume = overloadAge() < OVERLOAD_CUE_TICKS ? .10f : .30f;
+            float volume = overloadAge() < OVERLOAD_CUE_TICKS ? .14f : .43f;
             activation(DraconicArsenal.BITE.get(), volume, .73f * volume);
         }
         long since = confirmedAge();

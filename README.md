@@ -6,11 +6,11 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.19 试玩版
+## 回霆 0.2.20 试玩版
 
 [核心战斗实机演示](docs/stormcall-0.2.15.mp4) · [回链交互演示](docs/stormcall-link-study.html) · [雷龙喷射对照](docs/stormcall-iaf-study.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-[雷牙音量调整前后实录](docs/stormcall-0219-audio-ab.mp3)　前半段是 0.2.18，第 7 秒起是 0.2.19。两段使用相同的录制音量和导出增益。对比第 1 秒和第 8 秒的常态回链，或第 3.5 秒和第 10.5 秒的超载回链。新版保留雷牙 C2 的音色，降低咬合声，回链时喷射声也更连贯。
+[雷牙回链实机对比](docs/stormcall-0220-audio-ab.mp3)　前半段是 0.2.19，第 7 秒起是 0.2.20。两段使用相同的录制音量和导出增益。对比第 1 秒和第 8 秒的常态回链，或第 3.5 秒和第 10.5 秒的超载回链。新版略微调高了雷牙音量，咬合时喷射声短暂减弱，随后平滑恢复。落雷和超载起手的音量保持不变。
 
 **基本操作**　主手按住右键持续喷射。扫过敌人即可挂上雷印，最多五枚。停在目标身上约 0.2 秒进入集火，雷链会自动连接已有雷印。
 
@@ -34,6 +34,8 @@ JDK 17 下离线执行 build prepareRunClient 和 checkStormFlow 已通过。独
 
 <details>
 <summary>旧版截图和设计资料</summary>
+
+[0.2.18 与 0.2.19 雷牙音量对比](docs/stormcall-0219-audio-ab.mp3)
 
 [0.2.18 雷牙实机试听](docs/stormcall-0218-live.mp3)　第 1 秒是常态回链，第 3.5、5.9 和 8.3 秒是超载回链。四次咬合都使用内置的雷牙 C2，无需安装试听资源包。
 
@@ -132,7 +134,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.19.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.2.20.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。
