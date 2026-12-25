@@ -71,13 +71,20 @@ public final class StormRenderer extends EntityRenderer<StormBreath> {
         Vec3 mouth = anchor.add(forward.scale(1.04)).add(side.scale(.29)).add(up.scale(-.27));
         if (local) {
             float kick = StormHand.recoil(spell, partial);
-            double horizontalOffset = (overloaded ? .866 : .806) + .014 * kick;
-            double verticalOffset = (overloaded ? -.161 : -.185) + .032 * kick;
+            // The muzzle is a physical locator, so overload must not move it.
+            // Only recoil changes the view, keeping the breath centred on the
+            // same barrel when the HUD and energy state switch.
+            double horizontalOffset = .806 + .014 * kick;
+            double verticalOffset = -.185 + .032 * kick;
             mouth = eye.add(forward.scale(.68)).add(side.scale(horizontalOffset * .68 / projection))
                     .add(up.scale(verticalOffset * .68 / projection));
         }
         new StormPlume(atlas, anchor, mouth, forward, local, projection, spell, partial, effects, detail)
                 .draw(spell, partial);
+        if (spell.firing()) {
+            effects.muzzle(mouth, forward, spell.sprayAge() + partial,
+                    overloaded, local, projection, detail);
+        }
 
         if (spell.dischargedHere() && spell.overloadAge() < 10) {
             effects.shock(mouth, forward, up, spell.overloadAge() + partial, local, projection);

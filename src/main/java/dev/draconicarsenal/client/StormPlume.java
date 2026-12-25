@@ -152,8 +152,12 @@ final class StormPlume {
                 double x = broad * Math.cos(twist) + .55 * (unit(key) - .5);
                 double y = broad * Math.sin(twist) + .68 * (unit(key + 12) - .5);
                 Vec3 knot = p.add(side.scale(spread * x)).add(up.scale(spread * y));
-                double width = Math.min(hot ? .176 : .143, depth * (local ? .026 : .028) / projection);
-                width *= (.63 + unit(key + 11) * .49) * (i > 1 ? .74 : 1);
+                // Broad near-field breath, then a controlled taper. The old
+                // constant cap made the first section look like a hairline laser.
+                double taper = 1.46 - .68 * Math.min(1, distance / Math.max(1, reach));
+                double width = Math.min(hot ? .205 : .178,
+                        depth * (local ? .043 : .036) / projection * taper);
+                width *= (.68 + unit(key + 11) * .40) * (i > 1 ? .76 : 1);
                 if (prev != null && u >= rear && u <= front && alpha > 8) {
                     atlas.strip(prev, knot, side.scale(prevWidth), side.scale(width),
                             128.05 + (key & 3) * 32, .05 + row * 16, 31.9, 15.9, alpha);
