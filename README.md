@@ -10,9 +10,9 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [0.2.20 实机能力展示](docs/stormcall-0.2.20.mp4) · [枪口实机短片](docs/stormcall-nozzle-demo.mp4) · [核心战斗实机演示](docs/stormcall-0.2.15.mp4) · [回链交互演示](docs/stormcall-link-study.html) · [雷龙喷射对照](docs/stormcall-iaf-study.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-枪口实机短片从[持枪](docs/stormcall-nozzle-held.png)开始，约第 1.2 秒[开火扫射](docs/stormcall-nozzle-spray.png)，第 7 秒[开启超载](docs/stormcall-nozzle-kick.png)。两种状态的电弧都从枪口收束起喷，随后逐渐变细。
+枪口实机短片从[持枪](docs/stormcall-nozzle-held.png)开始，约第 1.2 秒[开火扫射](docs/stormcall-nozzle-spray.png)，第 7 秒[开启超载](docs/stormcall-nozzle-kick.png)。枪管亮纹随喷射推进，枪口能量在第一段电弧处收束，随后逐渐变细。
 
-[超载持续喷射](docs/stormcall-nozzle-overload.png) · [左手持枪](docs/stormcall-nozzle-left.png) · [早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)
+[超载持续喷射](docs/stormcall-nozzle-overload.png) · [早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)
 
 [雷牙回链实机对比](docs/stormcall-0220-audio-ab.mp3)　前半段是 0.2.19，第 7 秒起是 0.2.20。两段使用相同的录制音量和导出增益。对比第 1 秒和第 8 秒的常态回链，或第 3.5 秒和第 10.5 秒的超载回链。新版略微调高了雷牙音量，咬合时喷射声短暂减弱，随后平滑恢复。落雷和超载起手的音量保持不变。
 

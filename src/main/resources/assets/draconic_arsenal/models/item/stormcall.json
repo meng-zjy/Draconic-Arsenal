@@ -1,50 +1,43 @@
 {
-  "parent": "gunswithoutroses:item/base_gun",
-  "textures": {
-    "layer0": "draconic_arsenal:item/stormcall_paper"
-  },
-  "display": {
-    "firstperson_righthand": {
-      "rotation": [
-        0,
-        -99,
-        44
-      ],
-      "translation": [
-        0.4,
-        3.75,
-        0.4
-      ],
-      "scale": [
-        0.6,
-        0.6,
-        0.6
-      ]
-    },
-    "firstperson_lefthand": {
-      "rotation": [
-        0,
-        99,
-        -44
-      ],
-      "translation": [
-        0.4,
-        3.75,
-        0.4
-      ],
-      "scale": [
-        0.6,
-        0.6,
-        0.6
-      ]
-    }
-  },
+  "parent": "draconic_arsenal:item/stormcall_body",
   "overrides": [
+    {
+      "predicate": {
+        "draconic_arsenal:flow": 0.25
+      },
+      "model": "draconic_arsenal:item/stormcall_fire_chamber"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:flow": 0.5
+      },
+      "model": "draconic_arsenal:item/stormcall_fire_barrel"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:flow": 0.75
+      },
+      "model": "draconic_arsenal:item/stormcall_fire_muzzle"
+    },
     {
       "predicate": {
         "draconic_arsenal:overload": 1
       },
       "model": "draconic_arsenal:item/stormcall_overload"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:overload": 1,
+        "draconic_arsenal:flow": 0.5
+      },
+      "model": "draconic_arsenal:item/stormcall_overload_barrel"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:overload": 1,
+        "draconic_arsenal:flow": 0.75
+      },
+      "model": "draconic_arsenal:item/stormcall_overload_muzzle"
     }
   ]
 }

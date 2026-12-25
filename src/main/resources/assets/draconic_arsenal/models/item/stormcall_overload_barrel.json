@@ -1,0 +1,22 @@
+{
+  "parent": "draconic_arsenal:item/stormcall_body",
+  "loader": "forge:item_layers",
+  "textures": {
+    "layer0": "draconic_arsenal:item/stormcall_overload_frame",
+    "layer1": "draconic_arsenal:item/stormcall_overload_barrel"
+  },
+  "forge_data": {
+    "layers": {
+      "1": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  },
+  "render_types": {
+    "draconic_arsenal:storm_inlay": [
+      1
+    ]
+  }
+}

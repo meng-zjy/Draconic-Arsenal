@@ -55,7 +55,7 @@ final class StormPlume {
         return p.add(lateral.scale(depth / .68 * apparent));
     }
 
-    void draw(StormBreath spell, float partial) {
+    void draw(StormBreath spell, float partial, int useTicks) {
         double reach = 12;
         for (int i = 0; i < StormFlight.STEPS; i++) {
             long sample = spell.flightPoint(i);
@@ -88,6 +88,9 @@ final class StormPlume {
             Vec3 direction = to.subtract(from);
             if (direction.lengthSqr() > .00001) {
                 stream(from, to, i, Math.min(1, span), reach, stopped);
+                if (i == 0 && spell.firing() && visibility > .2f) {
+                    outlet(from, to, StormHand.pulseFrame(useTicks, spell.overloadLeft()));
+                }
             }
             if (stopped && visibility > .55f) {
                 boolean hit = StormFlight.hit(sample);
@@ -103,6 +106,29 @@ final class StormPlume {
             }
             previous = stopped ? null : end;
         }
+    }
+
+    // A short, tapered patch on the first swept segment. Never draw past a nearby solid hit.
+    private void outlet(Vec3 a, Vec3 b, int frame) {
+        Vec3 near = a.subtract(atlas.eye);
+        Vec3 far = b.subtract(atlas.eye);
+        Vec3 edge = near.cross(far);
+        if (edge.lengthSqr() < 1e-8) return;
+        edge = edge.normalize();
+        double step = Math.min(.72, 1.35 / a.distanceTo(b));
+        if (local) {
+            double angle = near.normalize().distanceTo(far.normalize()) * projection;
+            step = blend(a, b, Math.min(.72, .15 / Math.max(.01, angle)));
+        }
+        Vec3 lip = a.lerp(b, step);
+        double radius = active ? .16 : .125;
+        double size = active ? .064 : .050;
+        double startWidth = local ? near.length() * size / projection : radius;
+        double endWidth = local ? lip.distanceTo(atlas.eye) * size / projection : radius;
+        int tile = (active ? 6 : 0) + frame;
+        atlas.strip(a, lip, edge.scale(startWidth), edge.scale(endWidth * .56),
+                128.05 + (tile % 4) * 32, 176.05 + (tile / 4) * 16, 31.9, 15.9,
+                (int) (visibility * (active ? 255 : 236)));
     }
 
     private static double unit(int seed) {

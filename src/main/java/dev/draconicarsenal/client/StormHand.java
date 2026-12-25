@@ -8,6 +8,7 @@ import dev.draconicarsenal.StormcallItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +19,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.ForgeRenderTypes;
+import net.minecraftforge.client.event.RegisterNamedRenderTypesEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -33,15 +36,39 @@ public final class StormHand implements IClientItemExtensions {
     @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Models {
         @SubscribeEvent
-        public static void setup(FMLClientSetupEvent event) {
-            event.enqueueWork(() -> ItemProperties.register(DraconicArsenal.STORMCALL.get(),
-                    ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID, "overload"),
-                    (stack, level, entity, seed) -> {
-                        if (entity == null || !entity.isUsingItem() || entity.getUseItem() != stack) return 0;
-                        long left = StormcallItem.hudCooldown(stack, entity.level().getGameTime());
-                        return StormBreath.activeTicks(left) > 0 ? 1 : 0;
-                    }));
+        public static void renderTypes(RegisterNamedRenderTypesEvent event) {
+            // Only the conductive inlay ignores side lighting. The shell retains normal shading.
+            event.register("storm_inlay", RenderType.cutout(), ForgeRenderTypes.ITEM_UNSORTED_UNLIT_TRANSLUCENT.get());
         }
+
+        @SubscribeEvent
+        public static void setup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> {
+                var gun = DraconicArsenal.STORMCALL.get();
+                ItemProperties.register(gun, ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID, "overload"),
+                        (stack, level, entity, seed) -> using(stack, entity) && remaining(stack, entity) > 0 ? 1 : 0);
+                ItemProperties.register(gun, ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID, "flow"),
+                        (stack, level, entity, seed) -> {
+                            if (!using(stack, entity)) return 0;
+                            int frame = pulseFrame(entity.getTicksUsingItem(), remaining(stack, entity));
+                            // The outlet flashes, the chamber refills, then the charge runs up the barrel.
+                            return frame < 2 ? .75f : frame < 4 ? .25f : .5f;
+                        });
+            });
+        }
+
+        private static boolean using(ItemStack stack, LivingEntity entity) {
+            return entity != null && entity.isUsingItem() && entity.getUseItem() == stack;
+        }
+
+        private static int remaining(ItemStack stack, LivingEntity entity) {
+            return StormBreath.activeTicks(StormcallItem.hudCooldown(stack, entity.level().getGameTime()));
+        }
+    }
+
+    // One clock for the item and the first flight segment. Overload starts on a fresh crest.
+    static int pulseFrame(int ticks, int overloadLeft) {
+        return overloadLeft > 0 ? Math.floorMod(-overloadLeft, 8) * 6 / 8 : ticks % 10 * 6 / 10;
     }
 
     @Override
