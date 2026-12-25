@@ -14,17 +14,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
 
 /** Item model, two-handed pose and recoil. Does not change aim or movement speed. */
 @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT)
 public final class StormHand implements IClientItemExtensions {
+    private static final double HAND_PROJECTION = 1 / Math.tan(Math.toRadians(70.0 / 2));
+
     @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Models {
         @SubscribeEvent
@@ -50,15 +55,39 @@ public final class StormHand implements IClientItemExtensions {
                                            float partial, float equip, float swing) {
         if (!player.isUsingItem() || !player.getUseItem().is(stack.getItem()) || arm != player.getMainArm()) return false;
         StormBreath breath = StormMarks.localBreath(Minecraft.getInstance());
+        brace(pose, player, breath, partial);
+        return false;
+    }
+
+    private static void brace(PoseStack pose, LocalPlayer player, StormBreath breath, float partial) {
         float ticks = player.getTicksUsingItem() + partial;
         float kick = breath == null ? 0 : recoil(breath, partial);
         float lift = Mth.clamp(ticks / 3, 0, 1);
         float entry = impulse(ticks, 6);
-        int sign = arm == HumanoidArm.RIGHT ? 1 : -1;
+        int sign = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         pose.translate(sign * (-.069 * lift + .022 * kick), .047 * lift + .016 * kick, .03 * lift + .044 * kick);
         pose.mulPose(Axis.XP.rotationDegrees(2.1f * kick + 2.8f * entry));
         pose.mulPose(Axis.ZP.rotationDegrees(sign * (-3.1f * kick - 3.5f * entry)));
-        return false;
+    }
+
+    // Project the centre of the bore through the same pose as the held sprite.
+    // ItemInHandRenderer uses a separate 70-degree projection, even during overload.
+    static Vec3 muzzle(LocalPlayer player, StormBreath breath, float partial) {
+        boolean left = player.getMainArm() == HumanoidArm.LEFT;
+        PoseStack pose = new PoseStack();
+        float pitch = Mth.lerp(partial, player.xBobO, player.xBob);
+        float yaw = Mth.lerp(partial, player.yBobO, player.yBob);
+        pose.mulPose(Axis.XP.rotationDegrees((player.getViewXRot(partial) - pitch) * .1f));
+        pose.mulPose(Axis.YP.rotationDegrees((player.getViewYRot(partial) - yaw) * .1f));
+        if (player.isUsingItem()) brace(pose, player, breath, partial);
+        pose.translate(left ? -.56 : .56, -.52, -.72);
+        var model = Minecraft.getInstance().getItemRenderer().getModel(player.getMainHandItem(), player.level(), player, 0);
+        model.applyTransform(left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+                pose, left);
+        // Both 16px sprites have the same muzzle at (1.5, 1.5) from the top left.
+        Vector3f bore = pose.last().pose().transformPosition(-6.5f / 16, 6.5f / 16, 0, new Vector3f());
+        double scale = HAND_PROJECTION / Math.max(.1, -bore.z);
+        return new Vec3(bore.x * scale, bore.y * scale, 0);
     }
 
     private static float impulse(float age, float duration) {

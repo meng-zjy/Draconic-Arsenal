@@ -61,66 +61,6 @@ final class StormEffects {
         return ((v ^ v >>> 15) & 65535) / 32767.5 - 1;
     }
 
-    /**
-     * Keep the breath physically attached to the weapon. Flight samples are
-     * three blocks apart for server bandwidth, so this short section supplies
-     * the missing muzzle connection in first person.
-     */
-    void muzzle(Vec3 mouth, Vec3 axis, float age, boolean active, boolean local,
-                double projection, int detail) {
-        if (age < 0) return;
-        axis = axis.normalize();
-        Vec3 side = axis.cross(atlas.eye.subtract(mouth));
-        if (side.lengthSqr() < .01) side = right(axis);
-        else side = side.normalize();
-        Vec3 up = axis.cross(side).normalize();
-        double reach = active ? .98 : .78;
-        int sections = active ? 6 : 5;
-        int seed = (int) Math.floor(age * .45f) * 941 + (active ? 77 : 13);
-        Vec3 previous = mouth;
-        double startDepth = Math.max(.52, mouth.distanceTo(atlas.eye));
-        double startApparent = local ? startDepth * .060 / projection : .116;
-        double previousOuter = Math.min(active ? .24 : .205, startApparent * 1.18);
-        double previousCore = previousOuter * (active ? .46 : .40);
-        for (int i = 1; i <= sections; i++) {
-            double t = (double) i / sections;
-            double depth = Math.max(.52, mouth.add(axis.scale(reach * t)).distanceTo(atlas.eye));
-            double apparent = local ? depth * .060 / projection : .116;
-            double envelope = 1.18 - .72 * t;
-            double outer = Math.min(active ? .24 : .205, apparent * envelope);
-            double core = outer * (active ? .46 : .40);
-            Vec3 next = mouth.add(axis.scale(reach * t));
-            double jitter = Math.sin(Math.PI * t) * (active ? .095 : .068);
-            next = next.add(side.scale(noise(seed + i * 17) * jitter))
-                    .add(up.scale(noise(seed + i * 29) * jitter * .72));
-            int variant = Math.floorMod(seed + i, 4);
-            int alpha = (int) (245 * Math.min(1, .82 + .18 * Math.sin(age * .9 + i)));
-            atlas.strip(previous, next, side.scale(previousOuter), side.scale(outer),
-                    128.05 + variant * 32, active ? 16.05 : .05, 31.9, 15.9, alpha);
-            atlas.strip(previous, next, side.scale(previousCore), side.scale(core),
-                    128.05 + ((variant + 1) & 3) * 32, .05, 31.9, 15.9,
-                    Math.min(255, alpha + 8));
-            previous = next;
-            previousOuter = outer;
-            previousCore = core;
-        }
-        // A broken collar gives the muzzle a centre of gravity without a square bloom.
-        double collarDepth = Math.max(.52, mouth.distanceTo(atlas.eye));
-        double collar = local ? collarDepth * .073 / projection : .135;
-        atlas.tile(mouth.add(axis.scale(.045)), side.scale(collar), up.scale(collar),
-                0, 192, 32, 32, active ? 238 : 214);
-        if (detail > 0) {
-            for (int i = 0; i < (active ? 3 : 2); i++) {
-                double t = .28 + i * .27;
-                Vec3 from = mouth.add(axis.scale(reach * t));
-                Vec3 fork = from.add(side.scale((i & 1) == 0 ? .16 : -.16))
-                        .add(up.scale(i == 1 ? .12 : -.10)).add(axis.scale(.18));
-                filament(from, fork, side, Math.max(.018, previousCore * .58), .012,
-                        active ? 0 : 1, 210);
-            }
-        }
-    }
-
     // Hold the same silhouette between flashes. Each elbow shares its end cross section
     // with the next one, so the white core remains continuous at sharp bends.
     void bolt(Vec3 top, Vec3 point, float age, boolean heavy, int seed) {

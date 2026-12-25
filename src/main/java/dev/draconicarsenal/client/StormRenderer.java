@@ -69,22 +69,13 @@ public final class StormRenderer extends EntityRenderer<StormBreath> {
         double projection = Math.max(.5, RenderSystem.getProjectionMatrix().m11());
         Vec3 anchor = player.getEyePosition(partial).subtract(origin);
         Vec3 mouth = anchor.add(forward.scale(1.04)).add(side.scale(.29)).add(up.scale(-.27));
-        if (local) {
-            float kick = StormHand.recoil(spell, partial);
-            // The muzzle is a physical locator, so overload must not move it.
-            // Only recoil changes the view, keeping the breath centred on the
-            // same barrel when the HUD and energy state switch.
-            double horizontalOffset = .806 + .014 * kick;
-            double verticalOffset = -.185 + .032 * kick;
-            mouth = eye.add(forward.scale(.68)).add(side.scale(horizontalOffset * .68 / projection))
-                    .add(up.scale(verticalOffset * .68 / projection));
+        if (local && player == mc.player && player.getMainHandItem().is(DraconicArsenal.STORMCALL.get())) {
+            Vec3 bore = StormHand.muzzle(mc.player, spell, partial);
+            mouth = eye.add(forward.scale(.68)).add(horizontal.scale(bore.x * .68 / projection))
+                    .add(up.scale(bore.y * .68 / projection));
         }
         new StormPlume(atlas, anchor, mouth, forward, local, projection, spell, partial, effects, detail)
                 .draw(spell, partial);
-        if (spell.firing()) {
-            effects.muzzle(mouth, forward, spell.sprayAge() + partial,
-                    overloaded, local, projection, detail);
-        }
 
         if (spell.dischargedHere() && spell.overloadAge() < 10) {
             effects.shock(mouth, forward, up, spell.overloadAge() + partial, local, projection);

@@ -145,28 +145,23 @@ final class StormPlume {
                 double depth = p.distanceTo(atlas.eye);
                 double spread = Math.min(active ? 1.28 : 1.08, length * .116);
                 if (local) spread = Math.min(spread, depth * (active ? .148 : .113) / projection);
-                spread *= (focused ? .84 : 1) * Math.min(1, distance * .91);
+                // Keep the first block tight. The arcs separate gradually along the flight path.
+                spread *= (focused ? .84 : 1) * Math.min(.72, distance * .24);
                 if ((stopped && j == sections) || (j == 0 && index == 0)) spread = 0;
                 double broad = Math.sin(Math.PI * u) * offset;
                 double twist = tilt + .88 * Math.sin(6 * u + seed);
                 double x = broad * Math.cos(twist) + .55 * (unit(key) - .5);
                 double y = broad * Math.sin(twist) + .68 * (unit(key + 12) - .5);
                 Vec3 knot = p.add(side.scale(spread * x)).add(up.scale(spread * y));
-                // Broad near-field breath, then a controlled taper. The old
-                // constant cap made the first section look like a hairline laser.
-                double taper = 1.46 - .68 * Math.min(1, distance / Math.max(1, reach));
-                double width = Math.min(hot ? .205 : .178,
-                        depth * (local ? .043 : .036) / projection * taper);
-                width *= (.68 + unit(key + 11) * .40) * (i > 1 ? .76 : 1);
+                // Thicken the existing arcs at the bore, then return to the original tip width.
+                double taper = Math.max(0, 1 - distance / 4.5);
+                double width = Math.min(hot ? .176 : .143,
+                        depth * ((local ? .026 : .028) + .044 * taper * taper) / projection);
+                // Use just the central eight texels. The outer lightning barbs belong to strikes.
+                width *= .5 * (.68 + unit(key + 11) * .40) * (i > 1 ? .76 : 1);
                 if (prev != null && u >= rear && u <= front && alpha > 8) {
                     atlas.strip(prev, knot, side.scale(prevWidth), side.scale(width),
-                            128.05 + (key & 3) * 32, .05 + row * 16, 31.9, 15.9, alpha);
-                    if (detail > 0 && j == 2 && unit(key + 44) < (active ? .37 : .19)) {
-                        Vec3 fork = knot.add(side.scale(spread * (unit(key + 9) - .5) * 1.87))
-                                .add(up.scale(spread * .47)).add(axis.scale(a.distanceTo(b) * .23));
-                        atlas.strip(knot, fork, side.scale(width * .84), side.scale(width * .09),
-                                128.05, row * 16 + .05, 31.9, 15.9, alpha);
-                    }
+                            128.05 + (key & 3) * 32, 4.05 + row * 16, 31.9, 7.9, alpha);
                 }
                 prev = knot;
                 prevWidth = width;
@@ -181,7 +176,7 @@ final class StormPlume {
             int key = (int) Math.floor(travel) * 233 + i * 19;
             Vec3 p = a.lerp(b, blend(a, b, t / span));
             double d = atlas.eye.distanceTo(p);
-            double r = Math.min(.59, d * .076 / projection);
+            double r = Math.min(.59, d * .076 / projection) * (index == 0 ? .30 + .70 * t : 1);
             p = p.add(side.scale(r * (unit(key) - .5) * 2)).add(up.scale(r * (unit(key + 8) - .5) * 2));
             double size = Math.min(.107, d * .012 / projection) * (.47 + .71 * unit(key + 5));
             atlas.face(p, size, 128 + 8 * (active ? Math.floorMod(key, 6) : (key & 7)), active ? 304 : 80, 8, (int) (233 * visibility));
