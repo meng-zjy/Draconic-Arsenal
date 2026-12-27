@@ -210,63 +210,6 @@ final class StormEffects {
         }
     }
 
-    /**
-     * A short eight-sided pressure collar at the bore. It gives the first
-     * visible frame a centre and a push before the existing arcs travel out.
-     */
-    void muzzleRing(Vec3 mouth, Vec3 axis, Vec3 up, float age, boolean active,
-                    boolean local, double projection) {
-        float period = active ? 8f : 10f;
-        float phase = age - (float) Math.floor(age / period) * period;
-        float life = active ? 3.2f : 2.55f;
-        if (phase < 0 || phase >= life) return;
-        double t = phase / life;
-        double ease = 1 - Math.pow(1 - t, 2.2);
-        axis = axis.normalize();
-        // Build the collar in the camera plane.  The old world-up plane looked
-        // correct in third person, but in first person its two side arcs could
-        // slide to the edge of the view when the gun was tilted.
-        Vec3 view = atlas.eye.subtract(mouth);
-        if (view.lengthSqr() < .0001) view = axis.scale(-1);
-        view = view.normalize();
-        Vec3 side = StormAtlas.right(view);
-        Vec3 ringUp = view.cross(side).normalize();
-        double depth = Math.max(.55, mouth.distanceTo(atlas.eye));
-        double radius = local
-                ? depth * (active ? .095 + .18 * ease : .07 + .13 * ease) / projection
-                : (active ? .12 + .27 * ease : .09 + .20 * ease);
-        double width = radius * (active ? .21 : .18) * (1 - .28 * t);
-        int alpha = (int) (255 * Math.min(1, (1 - t) * 1.45));
-        // In first person the held sprite reaches back toward the camera.  Put
-        // the collar just in front of that muzzle so it remains visible instead
-        // of being hidden inside the item model.
-        Vec3 center = mouth.add(axis.scale(local ? -.18 : .09 + .08 * ease));
-        int segments = detail == 0 ? 6 : 8;
-        double step = Math.PI * 2 / segments;
-        for (int i = 0; i < segments; i++) {
-            // Leave two short gaps so the ring reads as an electric collar.
-            if ((i == 2 || i == 6) && t < .56) continue;
-            double a = i * step - Math.PI / 8;
-            double b = (i + .82) * step - Math.PI / 8;
-            double ra = radius * (1 + .06 * noise(i * 41 + (int) (age * 3)));
-            double rb = radius * (1 + .06 * noise(i * 41 + 17 + (int) (age * 3)));
-            Vec3 p = center.add(side.scale(Math.cos(a) * ra)).add(ringUp.scale(Math.sin(a) * ra));
-            Vec3 q = center.add(side.scale(Math.cos(b) * rb)).add(ringUp.scale(Math.sin(b) * rb));
-            Vec3 radialP = p.subtract(center).normalize();
-            Vec3 radialQ = q.subtract(center).normalize();
-            int variant = Math.floorMod(i + (int) (age * 2), 4);
-            atlas.strip(p, q, radialP.scale(width), radialQ.scale(width),
-                    128.05 + variant * 32, active ? 16.05 : .05, 31.9, 15.9, alpha);
-            atlas.strip(p, q, radialP.scale(width * .42), radialQ.scale(width * .42),
-                    128.05 + ((variant + 1) & 3) * 32, .05, 31.9, 15.9,
-                    Math.min(255, alpha + 12));
-        }
-        // The collar has a compressed hot centre, then releases into the first strand.
-        double core = radius * (active ? .42 : .34) * (1 - .35 * t);
-        atlas.face(center.add(axis.scale(.012)), core, 128, active ? 64 : 16, 16,
-                Math.min(255, alpha + 8));
-    }
-
     void returnStroke(Vec3 source, Vec3 end, float progress, int slot) {
         if (progress < 0 || progress > 1.65f) return;
         Vec3 head = source.lerp(end, Math.min(1, progress));

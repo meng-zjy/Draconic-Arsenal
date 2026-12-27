@@ -68,17 +68,17 @@ public final class StormRenderer extends EntityRenderer<StormBreath> {
         Vec3 up = horizontal.cross(forward);
         double projection = Math.max(.5, RenderSystem.getProjectionMatrix().m11());
         Vec3 anchor = player.getEyePosition(partial).subtract(origin);
-        Vec3 mouth = anchor.add(forward.scale(1.04)).add(side.scale(.29)).add(up.scale(-.27));
+        Vec3 bore = anchor.add(forward.scale(.97)).add(side.scale(.29)).add(up.scale(-.105));
         if (local && player == mc.player && player.getMainHandItem().is(DraconicArsenal.STORMCALL.get())) {
-            Vec3 bore = StormHand.muzzle(mc.player, spell, partial);
-            mouth = eye.add(forward.scale(.68)).add(horizontal.scale(bore.x * .68 / projection))
-                    .add(up.scale(bore.y * .68 / projection));
+            Vec3 screen = StormHand.muzzle(mc.player, spell, partial);
+            bore = eye.add(forward.scale(.68)).add(horizontal.scale(screen.x * .68 / projection))
+                    .add(up.scale(screen.y * .68 / projection));
         }
-        new StormPlume(atlas, anchor, mouth, forward, local, projection, spell, partial, effects, detail)
+        new StormPlume(atlas, anchor, bore, forward, local, projection, spell, partial, effects, detail)
                 .draw(spell, partial, player.getTicksUsingItem());
 
         if (spell.dischargedHere() && spell.overloadAge() < 10) {
-            effects.shock(mouth, forward, up, spell.overloadAge() + partial, local, projection);
+            effects.shock(bore, forward, up, spell.overloadAge() + partial, local, projection);
             for (int i = 0; i < 2; i++) {
                 Entity target = spell.dischargedTarget(i == 1);
                 if (target != null) strike(spell, target, effects, origin, partial, true, detail, spell.overloadAge() - i * 2);

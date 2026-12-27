@@ -10,7 +10,9 @@ final class StormPlume {
     private final StormEffects effects;
     private final int detail;
     private final Vec3 anchor;
+    private final Vec3 bore;
     private final Vec3 mouth;
+    private final double mouthDepth;
     private final Vec3 offset;
     private final Vec3 forward;
     private final boolean local;
@@ -20,15 +22,28 @@ final class StormPlume {
     private final float time;
     private final float visibility;
 
-    StormPlume(StormAtlas atlas, Vec3 anchor, Vec3 mouth, Vec3 forward, boolean local,
+    StormPlume(StormAtlas atlas, Vec3 anchor, Vec3 bore, Vec3 forward, boolean local,
                double projection, StormBreath spell, float partial, StormEffects effects, int detail) {
         this.atlas = atlas;
         this.anchor = anchor;
-        this.mouth = mouth;
+        this.bore = bore;
         this.forward = forward;
         this.local = local;
         this.projection = projection;
-        this.offset = mouth.subtract(anchor);
+        if (local) {
+            // The bore lies inside the held sprite. Put the outlet 20% of the
+            // way from the bore to the crosshair, regardless of the hit range.
+            Vec3 ray = bore.subtract(atlas.eye);
+            double depth = forward.dot(ray);
+            Vec3 lateral = ray.subtract(forward.scale(depth));
+            mouthDepth = 1.1 * depth;
+            offset = lateral.scale(.88);
+            mouth = atlas.eye.add(forward.scale(mouthDepth)).add(offset);
+        } else {
+            mouth = bore.add(forward.scale(.15));
+            mouthDepth = 0;
+            offset = mouth.subtract(anchor);
+        }
         this.active = spell.overloadLeft() > 0;
         this.focused = spell.focused();
         this.time = spell.sprayAge() + partial;
@@ -48,11 +63,10 @@ final class StormPlume {
         if (distance < .01) return mouth;
         double remaining = Math.max(0, 1 - distance / reach);
         if (!local) return p.add(offset.scale(remaining * remaining));
-        double depth = Math.max(.68, forward.dot(p.subtract(atlas.eye)));
-        Vec3 lateral = mouth.subtract(atlas.eye).subtract(forward.scale(.68));
+        double depth = Math.max(mouthDepth, forward.dot(p.subtract(atlas.eye)));
         // Keep the middle of the shot readable instead of stacking the whole stream on the crosshair.
         double apparent = remaining * (.65 + .35 * remaining) * Math.min(1, 5.2 / depth);
-        return p.add(lateral.scale(depth / .68 * apparent));
+        return p.add(offset.scale(depth / mouthDepth * apparent));
     }
 
     void draw(StormBreath spell, float partial, int useTicks) {
@@ -65,9 +79,8 @@ final class StormPlume {
                 break;
             }
         }
-        if (spell.firing() && visibility > .2f) {
-            effects.muzzleRing(mouth, forward, StormAtlas.UP, spell.sprayAge() + partial,
-                    active, local, projection);
+        if (spell.firing()) {
+            outlet(StormHand.pulseFrame(useTicks, spell.overloadLeft()));
         }
         Vec3 previous = null;
         for (int i = 0; i < StormFlight.STEPS; i++) {
@@ -87,14 +100,10 @@ final class StormPlume {
             }
             Vec3 from = project(a, start, reach);
             Vec3 to = stopped ? end : project(end, d, reach);
-            if (i == 0 && spell.firing()) from = mouth;
             double span = Math.max(.02, a.distanceTo(end) / StormFlight.SPEED);
             Vec3 direction = to.subtract(from);
             if (direction.lengthSqr() > .00001) {
                 stream(from, to, i, Math.min(1, span), reach, stopped);
-                if (i == 0 && spell.firing() && visibility > .2f) {
-                    outlet(from, to, StormHand.pulseFrame(useTicks, spell.overloadLeft()));
-                }
             }
             if (stopped && visibility > .55f) {
                 boolean hit = StormFlight.hit(sample);
@@ -112,27 +121,57 @@ final class StormPlume {
         }
     }
 
-    // A short, tapered patch on the first swept segment. Never draw past a nearby solid hit.
-    private void outlet(Vec3 a, Vec3 b, int frame) {
-        Vec3 near = a.subtract(atlas.eye);
-        Vec3 far = b.subtract(atlas.eye);
-        Vec3 edge = near.cross(far);
-        if (edge.lengthSqr() < 1e-8) return;
-        edge = edge.normalize();
-        double step = Math.min(.72, 1.35 / a.distanceTo(b));
-        if (local) {
-            double angle = near.normalize().distanceTo(far.normalize()) * projection;
-            step = blend(a, b, Math.min(.72, .15 / Math.max(.01, angle)));
-        }
-        Vec3 lip = a.lerp(b, step);
-        double radius = active ? .16 : .125;
-        double size = active ? .064 : .050;
-        double startWidth = local ? near.length() * size / projection : radius;
-        double endWidth = local ? lip.distanceTo(atlas.eye) * size / projection : radius;
+    // The tapered jet ends exactly where the first arc begins, inside the coil.
+    private void outlet(int frame) {
+        Vec3 edge = bore.subtract(atlas.eye).cross(mouth.subtract(atlas.eye)).normalize();
+        if (edge.lengthSqr() < .01) edge = StormAtlas.right(forward);
+        double radius = local ? mouthDepth * .123 / projection : .235;
+        double width = radius * (active ? .72 : .56);
         int tile = (active ? 6 : 0) + frame;
-        atlas.strip(a, lip, edge.scale(startWidth), edge.scale(endWidth * .56),
-                128.05 + (tile % 4) * 32, 176.05 + (tile / 4) * 16, 31.9, 15.9,
+        // The remaining texels are a detached tail. Keep the hot spine connected.
+        atlas.strip(bore, mouth, edge.scale(width), edge.scale(width * .78),
+                128.05 + (tile % 4) * 32, 176.05 + (tile / 4) * 16, 16.9, 15.9,
                 (int) (visibility * (active ? 255 : 236)));
+        coil(frame, radius, edge);
+    }
+
+    private void coil(int frame, double radius, Vec3 jetEdge) {
+        Vec3 side, up;
+        if (local) {
+            // Form the ring perpendicular to the barrel in the hand's 70-degree
+            // projection, then convert its depth back to the world projection.
+            // Otherwise the hoop turns edge-on at high FOV or during recoil.
+            double lens = projection / StormHand.HAND_PROJECTION;
+            Vec3 axis = mouth.subtract(bore);
+            Vec3 axial = forward.scale(axis.dot(forward));
+            Vec3 barrel = axial.add(axis.subtract(axial).scale(lens)).normalize();
+            // The jet edge is perpendicular to the barrel in both projections.
+            up = jetEdge;
+            side = barrel.cross(up);
+            side = side.add(forward.scale(side.dot(forward) * (lens - 1)));
+        } else {
+            side = StormAtlas.right(forward);
+            up = forward.cross(side);
+        }
+        int alpha = (int) (255 * Math.max(.38f, visibility));
+        int front = switch (frame) {
+            case 0 -> 0;
+            case 1 -> 1;
+            case 5 -> 3;
+            default -> active ? 1 : 2;
+        };
+        if (detail > 0) {
+            // The rear winding tightens when the barrel lights up. The front
+            // winding always frames the start of the first arc.
+            double rear = radius * ((active ? .97 : .86) - (frame == 5 ? .13 : 0));
+            atlas.tile(bore.lerp(mouth, .68), side.scale(rear), up.scale(rear),
+                    96, active || frame >= 4 ? 32 : 0, 32, 32, alpha);
+        }
+        atlas.tile(mouth, side.scale(radius), up.scale(radius), 128 + 32 * front, 224, 32, 32, alpha);
+        if (active || frame < 2) {
+            double core = radius * (frame < 2 ? .32 : .23);
+            atlas.face(mouth, core, 128 + (frame & 3) * 8, active ? 304 : 80, 8, (int) (255 * visibility));
+        }
     }
 
     private static double unit(int seed) {

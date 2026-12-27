@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 /** Item model, two-handed pose and recoil. Does not change aim or movement speed. */
 @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT)
 public final class StormHand implements IClientItemExtensions {
-    private static final double HAND_PROJECTION = 1 / Math.tan(Math.toRadians(70.0 / 2));
+    static final double HAND_PROJECTION = 1 / Math.tan(Math.toRadians(70.0 / 2));
 
     @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Models {
