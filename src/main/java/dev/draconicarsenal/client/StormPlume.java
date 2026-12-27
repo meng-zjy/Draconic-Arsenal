@@ -65,6 +65,10 @@ final class StormPlume {
                 break;
             }
         }
+        if (spell.firing() && visibility > .2f) {
+            effects.muzzleRing(mouth, forward, StormAtlas.UP, spell.sprayAge() + partial,
+                    active, local, projection);
+        }
         Vec3 previous = null;
         for (int i = 0; i < StormFlight.STEPS; i++) {
             long sample = spell.flightPoint(i);
