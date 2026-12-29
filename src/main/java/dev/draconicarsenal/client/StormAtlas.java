@@ -12,6 +12,7 @@ import org.joml.Matrix4f;
 
 /** Share one full-bright, nearest-filtered entity batch across every part of a discharge. */
 final class StormAtlas {
+    static final int WIDTH = 256, HEIGHT = 1024;
     static final Vec3 UP = new Vec3(0, 1, 0);
     static final Vec3 EAST = new Vec3(1, 0, 0);
     static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
@@ -29,7 +30,7 @@ final class StormAtlas {
 
     private void vertex(Vec3 p, double u, double v, int opacity) {
         vertices.vertex(matrix, (float) p.x, (float) p.y, (float) p.z)
-                .color(255, 255, 255, opacity).uv((float) (u / 256), (float) (v / 352))
+                .color(255, 255, 255, opacity).uv((float) (u / WIDTH), (float) (v / HEIGHT))
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 1, 0).endVertex();
     }
 
@@ -42,6 +43,11 @@ final class StormAtlas {
 
     void tile(Vec3 pos, Vec3 side, Vec3 up, int u, int v, int w, int h, int alpha) {
         strip(pos.subtract(side), pos.add(side), up, up, u + .025, v + .025, w - .05, h - .05, alpha);
+    }
+
+    // The lower ten rows contain the three 64 px muzzle animations in playback order.
+    void ring(Vec3 pos, Vec3 along, Vec3 up, int frame, int alpha) {
+        tile(pos, along, up, frame % 4 * 64, 352 + frame / 4 * 64, 64, 64, alpha);
     }
 
     static Vec3 right(Vec3 normal) {

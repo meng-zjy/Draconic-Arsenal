@@ -34,6 +34,36 @@ public final class StormIgnition {
         return discharged ? overloadAge < 5 : !resumed && press < 5;
     }
 
+    /** One frame of the muzzle animation. Travel runs from the outlet (0) to the outer edge (1). */
+    public record Ring(int frame, double travel) {
+        // Keep the center on the confirmed segment. Limit travel on screen even at point blank,
+        // then undo perspective so the ring moves at the intended apparent speed.
+        public double segmentFraction(double near, double far, double screenSpan) {
+            double t = travel * Math.min(.96, .31 / screenSpan);
+            return t * near / (far * (1 - t) + t * near);
+        }
+    }
+
+    // Use absolute event ages, never the repeating projectile or damage clocks.
+    public static Ring ring(float press, boolean resumed, float link, float overload, boolean discharged) {
+        if (discharged) {
+            // Let the expanding shock front clear the muzzle before pulling the arcs back.
+            if (overload < 2 || overload >= 12) return null;
+            float t = (overload - 2) / 10;
+            return new Ring(25 + (int) (15 * t), (1 - t) * (1 - .32 * t));
+        }
+        if (!resumed && press >= 0 && press < 9) {
+            float t = press / 9;
+            return new Ring((int) (13 * t), t * (1.55 - .55 * t));
+        }
+        if (link < 0 || link > press) return null;
+        // A close sweep can form a chain before the opening has finished.
+        float age = resumed ? link : Math.min(link, press - 9);
+        if (age < 0 || age >= 8) return null;
+        float t = age / 8;
+        return new Ring(13 + (int) (12 * t), .07 + .86 * t);
+    }
+
     // The two original arcs retain their phases. Only the new one unfurls along the path.
     public static float thirdArc(float age, double fraction) {
         return (float) Math.max(0, Math.min(1, age * (4.0 / 3) - 3 * fraction));

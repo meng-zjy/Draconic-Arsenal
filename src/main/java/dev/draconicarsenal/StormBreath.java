@@ -77,6 +77,8 @@ public final class StormBreath extends Entity {
     private long lastAdvanced = Long.MIN_VALUE;
     private long pressedAt = -100;
     private long seenStart = -100, seenDischarge = -100;
+    private long seenLink = -100;
+    private boolean linkedOnClient;
     private record Shot(Vec3 position, Vec3 velocity, long launched) {}
     private final Shot[] flying = new Shot[StormFlight.STEPS];
     private boolean inFlight;
@@ -195,6 +197,15 @@ public final class StormBreath extends Entity {
         if (level().isClientSide) {
             if (key == START) seenStart = level().getGameTime();
             if (key == READY_AT) seenDischarge = level().getGameTime();
+            if (key == CONNECTIONS) {
+                // A new branch, a different parent or a periodic damage pulse is not a new chain.
+                // Ignore initial tracking data and chains left behind after releasing the trigger.
+                boolean linked = entityData.get(CONNECTIONS) != 0;
+                if (linked && !linkedOnClient && tickCount > 0 && firing() && seenLink < entityData.get(IGNITION)) {
+                    seenLink = level().getGameTime();
+                }
+                linkedOnClient = linked;
+            }
         }
         int slot = MARKS.indexOf(key);
         if (slot >= 0) markTicks[slot] = tickCount;
@@ -215,6 +226,7 @@ public final class StormBreath extends Entity {
     public float progress() { return entityData.get(PROGRESS) / (float) StormFlow.DWELL; }
     public int chargeTicks() { return entityData.get(CHARGE); }
     public long pulseAge() { return level().getGameTime() - entityData.get(PULSE_TIME); }
+    public long linkAge() { return level().getGameTime() - seenLink; }
     // A new press during an existing overload must not replay the opening or retarget its bolts.
     public int overloadAge() { return StormFlow.OVERLOAD - overloadLeft(); }
     public boolean dischargedHere() { return entityData.get(DISCHARGE_A) != StormFlow.NONE; }

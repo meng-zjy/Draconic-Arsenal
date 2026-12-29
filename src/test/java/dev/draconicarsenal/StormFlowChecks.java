@@ -13,6 +13,39 @@ public final class StormFlowChecks {
         checkFlight();
         checkOverloadMeter();
         checkIgnition();
+        checkRings();
+    }
+
+    private static void checkRings() {
+        boolean[] frames = new boolean[40];
+        double previous = 0;
+        for (int step = 0; step < 1200; step++) {
+            float age = step / 10f;
+            var ring = StormIgnition.ring(age, false, age - 33, age - 80, age >= 80);
+            boolean launch = age < 9, link = age >= 33 && age < 41, recall = age >= 82 && age < 92;
+            require((ring != null) == (launch || link || recall), "Only three ring windows in sustained fire");
+            if (ring == null) {
+                previous = 0;
+                continue;
+            }
+            int frame = ring.frame();
+            require(launch ? frame < 13 : link ? frame >= 13 && frame < 25 : frame >= 25 && frame < 40,
+                    "Use the matching atlas sequence");
+            frames[frame] = true;
+            require(recall ? age == 82 || ring.travel() < previous : ring.travel() >= previous,
+                    "Launch and split move forward, recall moves back");
+            previous = ring.travel();
+            for (double span : new double[]{.12, .37, .85}) {
+                double f = ring.segmentFraction(.748, 3, span);
+                double screen = span * 3 * f / (.748 * (1 - f) + 3 * f);
+                require(f >= 0 && f <= 1 && screen <= .310001, "The ring cannot overshoot the jet or the reticle");
+            }
+        }
+        for (boolean used : frames) require(used, "All 40 ring frames must be reachable");
+        require(StormIgnition.ring(2, true, 5, 120, false) == null, "A warm tap cannot replay a past link");
+        require(StormIgnition.ring(9, false, 6, 120, false).frame() == 13,
+                "A link formed during ignition starts its split after the launch");
+        System.out.println("Stormcall ring windows, atlas frames and projected travel passed.");
     }
 
     private static void checkIgnition() {

@@ -6,17 +6,19 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.20 试玩版
+## 回霆 0.2.21 试玩版
 
-[0.2.20 实机能力展示](docs/stormcall-0.2.20.mp4) · [枪口实机短片](docs/stormcall-nozzle-demo.mp4) · [核心战斗实机演示](docs/stormcall-0.2.15.mp4) · [回链交互演示](docs/stormcall-link-study.html) · [雷龙喷射对照](docs/stormcall-iaf-study.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
+[0.2.21 原声实录](docs/stormcall-0.2.21.mp4) · [新旧实机四倍慢放](docs/stormcall-0221-ring-ab.mp4) · [同帧对照图](docs/stormcall-0221-ring.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-枪口实机短片保留了游戏原声。从[持枪](docs/stormcall-nozzle-held.png)开始，约第 1.1 秒[连续点射四次](docs/stormcall-nozzle-spray.png)，第 3.6 秒重新按住右键扫射，第 9.9 秒[开启超载](docs/stormcall-nozzle-kick.png)。
+慢放和对照图左侧为[上次实录](docs/stormcall-ring-pulse-live.mp4)，右侧为 0.2.21。原声实录约第 1.3 秒能看到雷弹穿环，第 3 秒雷链形成，雷环分成两段汇入电流。第 7 秒超载冲击波向外扩散，随后小环沿电流收回枪口。
 
-首次开火时，亮芯聚拢，电圈收紧再张开，雷弹穿圈射出。松手就停止发射，枪口余电逐渐消退。从最后一次松手算起，0.4 秒内（含第 8 个游戏刻）再次按下，会接着喷射，省去完整起火动作、重后坐和起火音。
+首次开火时，雷环贴着枪口前的电流向前展开，随后碎散。松手就停止发射，枪口余电逐渐消退。从最后一次松手算起，0.4 秒内（含第 8 个游戏刻）再次按下，会接着喷射，省去完整起火动作、重后坐和起火音。
 
-持续喷射时，电圈暗下来，常态每 0.5 秒射出一颗小雷弹。超载时双圈亮起，第三道电弧用约 0.15 秒从枪口向前展开，小雷弹间隔缩短到 0.4 秒。粒子设为「最少」时只保留前圈。雷弹沿实际弹道移动，属于视觉反馈，不额外消耗弹药或造成伤害。
+持续喷射时，首次成链触发一次分裂。后续雷链放电和小雷弹不会重复触发雷环。常态每 0.5 秒射出一颗小雷弹。超载时第三道电弧用约 0.15 秒从枪口向前展开，小雷弹间隔缩短到 0.4 秒。雷弹沿实际弹道移动，属于视觉反馈，不额外消耗弹药或造成伤害。
 
-[常态与超载实机慢放（左为常态）](docs/stormcall-nozzle-slow.gif) · [穿圈特写](docs/stormcall-nozzle-coil.png) · [左手持枪](docs/stormcall-nozzle-left.png) · [超载持续喷射](docs/stormcall-nozzle-overload.png) · [早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)
+早期演示包括 [0.2.20 实机能力展示](docs/stormcall-0.2.20.mp4)、[枪口点射与扫射](docs/stormcall-nozzle-demo.mp4)、[0.2.15 实机演示](docs/stormcall-0.2.15.mp4)、[回链交互演示](docs/stormcall-link-study.html) 和[雷龙喷射对照](docs/stormcall-iaf-study.png)。
+
+旧版枪口资料包括[常态与超载实机慢放（左为常态）](docs/stormcall-nozzle-slow.gif)、[穿圈特写](docs/stormcall-nozzle-coil.png)、[左手持枪](docs/stormcall-nozzle-left.png)、[超载持续喷射](docs/stormcall-nozzle-overload.png) 和[早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)。
 
 [雷牙回链实机对比](docs/stormcall-0220-audio-ab.mp3)　前半段是 0.2.19，第 7 秒起是 0.2.20。两段使用相同的录制音量和导出增益。对比第 1 秒和第 8 秒的常态回链，或第 3.5 秒和第 10.5 秒的超载回链。新版略微调高了雷牙音量，咬合时喷射声短暂减弱，随后平滑恢复。落雷和超载起手的音量保持不变。
 
@@ -142,7 +144,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.20.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.2.21.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

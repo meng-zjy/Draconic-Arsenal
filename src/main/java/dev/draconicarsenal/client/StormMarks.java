@@ -56,8 +56,8 @@ public final class StormMarks {
         if (bite >= 0 && bite < 10) {
             // Leave the vanilla crosshair legible. The teeth stay visible after the next focus.
             int gap = bite < 5 ? 5 + Math.round((5 - bite) * 2.5f) : bite < 8 ? 7 : 9;
-            gui.blit(StormAtlas.TEXTURE, x - gap - 8, y - 4, 160f, 256f, 8, 8, 256, 352);
-            gui.blit(StormAtlas.TEXTURE, x + gap, y - 4, 168f, 256f, 8, 8, 256, 352);
+            gui.blit(StormAtlas.TEXTURE, x - gap - 8, y - 4, 160f, 256f, 8, 8, StormAtlas.WIDTH, StormAtlas.HEIGHT);
+            gui.blit(StormAtlas.TEXTURE, x + gap, y - 4, 168f, 256f, 8, 8, StormAtlas.WIDTH, StormAtlas.HEIGHT);
         } else if (breath != null) hitFlash(gui, x, y, breath, event.getPartialTick());
         // The three intermediate steps indicate focus, independent of the mark count.
         if (firing && bite >= 5 && !breath.focused() && breath.progress() > 0) {
