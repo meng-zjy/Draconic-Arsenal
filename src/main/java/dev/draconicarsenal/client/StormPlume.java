@@ -96,6 +96,7 @@ final class StormPlume {
             }
         }
         float shot = StormIgnition.projectileStep(pulse, active, steps);
+        float light = StormIgnition.projectileLight(shot, steps);
         if (spell.firing()) outlet(spell.flightPoint(0) != 0);
         Vec3 previous = null;
         for (int i = 0; i < StormFlight.STEPS; i++) {
@@ -118,9 +119,9 @@ final class StormPlume {
             boolean visible = direction.lengthSqr() > .00001;
             if (visible) {
                 if (i == 0 && ring != null && spell.firing()) pulseRing(to);
-                stream(from, to, i, Math.min(1, span), reach, stopped, joined, shot);
-                if (shot >= i && shot < i + 1) {
-                    projectile(from, to, i, shot - i, stopped);
+                stream(from, to, i, Math.min(1, span), reach, stopped, joined, shot, light);
+                if (light > .04f && shot >= i && shot < i + 1) {
+                    projectile(from, to, i, shot - i, light);
                 }
             }
             if (stopped && visibility > .55f) {
@@ -186,17 +187,15 @@ final class StormPlume {
         atlas.ring(center, along, up, ring.frame(), (int) (255 * visibility));
     }
 
-    private void projectile(Vec3 a, Vec3 b, int index, float t, boolean stopped) {
+    private void projectile(Vec3 a, Vec3 b, int index, float t, float light) {
         Vec3 head = a.lerp(b, blend(a, b, t));
         Vec3 ray = head.subtract(atlas.eye);
         Vec3 normal = ray.normalize();
         Vec3 width = normal.cross(b.subtract(a)).normalize();
         if (width.lengthSqr() < .01) width = StormAtlas.right(normal);
         Vec3 along = width.cross(normal);
-        double remaining = StormIgnition.PROJECTILE_STEPS - index - t;
-        double size = Math.min(.36, ray.length() * .052 / projection)
-                * (active ? 1.14 : 1) * (opening ? 1 : .92)
-                * (.8 + .2 * remaining / StormIgnition.PROJECTILE_STEPS);
+        double size = Math.min(.27, ray.length() * .036 / projection)
+                * (active ? 1.12 : 1) * (opening ? 1 : .92);
         // Keep the nose at the moving point. In a head-on view a long streak
         // would appear to fly sideways, so shorten it to just the hot core.
         double travel = Math.abs(along.dot(head.subtract(mouth)));
@@ -205,7 +204,7 @@ final class StormPlume {
         // Grow out of the bore without flattening into a vertical flash at launch.
         size = Math.min(size, length * .6);
         int variant = (active ? 2 : 0) + (index & 1);
-        int alpha = (int) (255 * visibility * Math.min(1, stopped ? (1 - t) * 4 : remaining * 1.5));
+        int alpha = (int) (195 * visibility * light);
         atlas.strip(head.subtract(along.scale(length)), head, width.scale(size), width.scale(size),
                 128.05 + 32 * variant, 208.05, 31.9, 15.9, alpha);
         if (detail > 0 && opening && index < 2) {
@@ -226,7 +225,7 @@ final class StormPlume {
     // The four-tick arcs share world-space knots between adjacent flight samples.
     // Stagger their leading and trailing edges so there's no permanent, solid beam.
     private void stream(Vec3 a, Vec3 b, int index, double span, double reach, boolean stopped,
-                        boolean joined, float shot) {
+                        boolean joined, float shot, float light) {
         Vec3 axis = b.subtract(a).normalize();
         Vec3 side = axis.cross(atlas.eye.subtract(a)).normalize();
         if (side.lengthSqr() < .01) side = StormAtlas.right(axis);
@@ -242,9 +241,8 @@ final class StormPlume {
             double age = phase % 4;
             double tilt = local ? (unit(seed + 19) - .5) * 1.65 : unit(seed + 19) * 6.283;
             double offset = (.58 + .53 * unit(seed + 8)) * (i % 2 == 0 ? 1 : -1);
-            boolean hot = active && i % 2 == 0;
-            int row = hot ? 0 : i == 0 || active ? 1 : 2;
-            int alpha = (int) (visibility * (hot ? 255 : 225) * Math.min(1, (4 - age) * 1.6));
+            int row = active ? 0 : i + 1;
+            int alpha = (int) (visibility * (active ? 255 : 225) * Math.min(1, (4 - age) * 1.6));
             Vec3 prev = null;
             double prevWidth = 0;
             for (int j = 0; j <= sections; j++) {
@@ -281,7 +279,7 @@ final class StormPlume {
                 if (j == sections) strandEnds[i] = knot;
                 // Thicken the existing arcs at the bore, then return to the original tip width.
                 double taper = Math.max(0, 1 - distance / 4.5);
-                double width = Math.min(hot ? .176 : .143,
+                double width = Math.min(active ? .176 : .143,
                         depth * ((local ? .026 : .028) + .044 * taper * taper) / projection);
                 // Use just the central eight texels. The outer lightning barbs belong to strikes.
                 width *= .5 * (.68 + unit(key + 11) * .40) * (i > 1 ? .76 : 1);
@@ -291,7 +289,7 @@ final class StormPlume {
                 // sorting puts the nearest section of hot lightning in front of it.
                 if (shot > 0) {
                     double behind = shot - (index + (j - .5) / sections);
-                    if (behind > 0 && behind < .6) extra *= .52 + 1.6 * Math.abs(behind - .3);
+                    if (behind > 0 && behind < .6) extra *= 1 - light * (.48 - 1.6 * Math.abs(behind - .3));
                 }
                 if (prev != null && StormIgnition.arcVisible(age, u) && alpha * extra > 8) {
                     atlas.strip(prev, knot, side.scale(prevWidth), side.scale(width),

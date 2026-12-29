@@ -7,7 +7,6 @@ public final class StormIgnition {
     public static final int OVERLOADED = 8;
     public static final int OUTLET_FRAMES = 8;
     public static final int PROJECTILE_STEPS = 5;
-    private static final float PROJECTILE_SPEED = 1.15f;
 
     private StormIgnition() {}
 
@@ -38,17 +37,21 @@ public final class StormIgnition {
         return (int) (pulse * OUTLET_FRAMES / period) % OUTLET_FRAMES;
     }
 
-    // The visual pulse rides the confirmed stream. Spend more time on the first two
-    // segments, which cover most of the screen, then accelerate towards the reticle.
+    // Follow the confirmed front at up to one segment per tick. Allow two ticks
+    // at point blank so the whole flash cannot fall between rendered frames.
     public static float projectileStep(float pulse, boolean active, int steps) {
         if (pulse < 1 || steps <= 0) return -1;
-        float elapsed = (pulse - 1) * PROJECTILE_SPEED * (active ? 1.16f : 1);
-        float step;
-        if (steps == 1) step = elapsed / 4.2f;
-        else if (elapsed < 4.2f) step = elapsed / 2.1f;
-        else if (elapsed < 5.6f) step = 2 + (elapsed - 4.2f) / 1.4f;
-        else step = 3 + (elapsed - 5.6f);
+        float step = (pulse - 1) / (active ? 1 : 1.08f);
+        if (steps == 1) step *= .5f;
         return step < Math.min(steps, PROJECTILE_STEPS) ? step : -1;
+    }
+
+    // Most of the gold is visible near the ring. Fade back into the arc before contact.
+    public static float projectileLight(float step, int steps) {
+        if (step < 0 || steps <= 0) return 0;
+        float progress = step / Math.min(steps, PROJECTILE_STEPS);
+        float light = Math.max(0, Math.min(1, Math.min(progress * 5, (1 - progress) * 1.4f)));
+        return light * light;
     }
 
     // The two main arcs are two ticks apart. Keep one complete until its successor

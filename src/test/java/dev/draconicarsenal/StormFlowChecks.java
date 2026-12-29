@@ -26,21 +26,30 @@ public final class StormFlowChecks {
             int period = active ? StormIgnition.OVERLOADED : StormIgnition.NORMAL;
             for (int steps = 1; steps <= StormFlight.STEPS; steps++) {
                 float last = -1;
-                int visible = 0;
+                int travel = 0, bright = 0;
                 for (int sample = 0; sample < period * 100; sample++) {
                     float pulse = sample / 100f;
                     float position = StormIgnition.projectileStep(pulse, active, steps);
-                    if (position < 0) continue;
+                    float light = StormIgnition.projectileLight(position, steps);
+                    if (position < 0) {
+                        require(light == 0, "No projectile before launch or between pulses");
+                        continue;
+                    }
                     require(position <= pulse - 1 && position < steps, "Stay behind the confirmed flight front");
-                    require(sample == 100 + visible && position > last, "One continuous forward pass per shot");
+                    require(sample == 100 + travel && position > last, "One continuous forward pass per shot");
+                    if (light >= .5f) bright++;
+                    if (position >= .75f * Math.min(steps, StormIgnition.PROJECTILE_STEPS)) {
+                        require(light < .15f, "The projectile blends back into the arc near the reticle");
+                    }
                     last = position;
-                    visible++;
+                    travel++;
                 }
-                // One sample is 0.5 ms. Keep close shots visible for at least 155 ms.
-                require(visible >= 310 && visible < (period - 1) * 100, "Readable motion with a gap before the next shot");
+                // One sample is 0.5 ms. Even a close shot gets one brief glint at 30 FPS.
+                require(bright >= 67 && bright <= 200, "The bright core lasts between 33 and 100 ms");
                 if (steps == 4) {
-                    int expected = active ? 495 : 574;
-                    require(Math.abs(visible - expected) <= 1, "Travel time for a target 11 blocks away");
+                    int expected = active ? 400 : 432;
+                    require(Math.abs(travel - expected) <= 1, "Travel time for a target 11 blocks away");
+                    require(bright >= 133 && bright <= 166, "About two bright frames at 30 FPS");
                 }
                 require(last >= Math.min(steps, StormIgnition.PROJECTILE_STEPS) - .02f, "Finish the visible path");
             }
