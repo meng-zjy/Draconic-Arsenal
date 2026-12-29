@@ -1,0 +1,38 @@
+package dev.draconicarsenal;
+
+import static dev.draconicarsenal.CinderFlow.*;
+
+public final class CinderFlowChecks {
+    private static void require(boolean ok, String rule) {
+        if (!ok) throw new AssertionError(rule);
+    }
+
+    public static void main(String[] args) {
+        for (int energy = 0; energy <= CAPACITY; energy++) {
+            int sounds = 0;
+            for (int age = 0; age < 80; age++) {
+                int stage = tier(age, energy);
+                require(cost(stage) <= energy, "overdraw");
+                if (clicks(age, energy)) sounds++;
+                require(sounds == stage, "one cue for each accessible charge");
+            }
+            require(sounds == energy / UNIT, "stop at affordable tier");
+        }
+        require(tier(4,12)==0 && tier(5,12)==1 && tier(13,12)==2 && tier(23,12)==3, "windups");
+        require(speed(2) * 20 == 51 && speed(0) * 20 == 60, "flight speeds");
+        require(direct(3) + COLLAPSE_DAMAGE <= 3 * direct(1), "single-target budget");
+        require(direct(2) == 1.9f * direct(1), "primary hit");
+        require(reward(2,true,false,false,false)==2 && reward(2,false,true,true,true)==0, "refund");
+        require(reward(1,true,true,true,true)==0 && reward(3,true,true,true,true)==0, "no loop");
+        require(reward(0,false,false,false,true)==0 && reward(0,true,true,true,true)==3, "one bonus");
+        for (int mode = 0; mode < 3; mode++) {
+            int energy = 0, shots = 0;
+            while (energy < CAPACITY && shots < 10) {
+                energy = clamp(energy + reward(0,true,mode==1 && shots>0,false,mode==2));
+                shots++;
+            }
+            require(shots == 6 - mode, "cold / burning / hot");
+        }
+        require(radius(0)==2 && radius(20)==4 && radius(80)==6, "bounded sun");
+    }
+}

@@ -82,6 +82,11 @@ tasks.register('checkStormFlow', JavaExec) {
     classpath = files(sourceSets.main.output, sourceSets.test.output)
     mainClass = 'dev.draconicarsenal.StormFlowChecks'
 }
+tasks.register('checkCinderFlow', JavaExec) {
+    dependsOn testClasses
+    classpath = files(sourceSets.main.output, sourceSets.test.output)
+    mainClass = 'dev.draconicarsenal.CinderFlowChecks'
+}
 tasks.named('check') {
-    dependsOn 'checkStormFlow'
+    dependsOn 'checkStormFlow', 'checkCinderFlow'
 }

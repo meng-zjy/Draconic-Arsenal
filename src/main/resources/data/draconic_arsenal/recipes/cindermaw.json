@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "THT",
+    "AGA",
+    " C "
+  ],
+  "key": {
+    "T": {
+      "item": "saintsdragons:ignivorus_tooth"
+    },
+    "H": {
+      "item": "saintsdragons:ignivorus_heart"
+    },
+    "A": {
+      "item": "minecraft:blaze_powder"
+    },
+    "G": {
+      "item": "gwrexpansions:netherite_shotgun"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "draconic_arsenal:cindermaw"
+  }
+}

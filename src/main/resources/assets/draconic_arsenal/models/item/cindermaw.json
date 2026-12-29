@@ -1,0 +1,68 @@
+{
+  "parent": "gunswithoutroses:item/base_gun",
+  "textures": {
+    "layer0": "draconic_arsenal:item/cindermaw"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -99,
+        44
+      ],
+      "translation": [
+        0.4,
+        3.75,
+        0.4
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        99,
+        -44
+      ],
+      "translation": [
+        0.4,
+        3.75,
+        0.4
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "draconic_arsenal:chamber": 0.25
+      },
+      "model": "draconic_arsenal:item/cindermaw_1"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:chamber": 0.5
+      },
+      "model": "draconic_arsenal:item/cindermaw_2"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:chamber": 0.75
+      },
+      "model": "draconic_arsenal:item/cindermaw_3"
+    },
+    {
+      "predicate": {
+        "draconic_arsenal:chamber": 1.0
+      },
+      "model": "draconic_arsenal:item/cindermaw_open"
+    }
+  ]
+}

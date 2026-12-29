@@ -9,6 +9,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -42,18 +43,28 @@ public final class DraconicArsenal {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
     public static final RegistryObject<StormcallItem> STORMCALL = ITEMS.register("stormcall", StormcallItem::new);
     public static final RegistryObject<Item> RAEVYX_CELL = ITEMS.register("raevyx_cell", RaevyxCell::new);
+    public static final RegistryObject<CindermawItem> CINDERMAW = ITEMS.register("cindermaw", CindermawItem::new);
+    public static final RegistryObject<Item> IGNIVORUS_SHELL = ITEMS.register("ignivorus_shell",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant()));
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.draconic_arsenal"))
             .icon(() -> new ItemStack(STORMCALL.get()))
             .displayItems((parameters, output) -> {
                 output.accept(STORMCALL.get());
                 output.accept(RAEVYX_CELL.get());
+                output.accept(CINDERMAW.get());
+                output.accept(IGNIVORUS_SHELL.get());
             })
             .build());
     public static final RegistryObject<EntityType<StormBreath>> BREATH = ENTITIES.register("storm_breath", () ->
             EntityType.Builder.<StormBreath>of(StormBreath::new, MobCategory.MISC)
                     .sized(0.1f, 0.1f).clientTrackingRange(6).updateInterval(2)
                     .noSave().noSummon().build(MOD_ID + ":storm_breath"));
+
+    public static final RegistryObject<EntityType<CinderVolley>> CINDER_VOLLEY = ENTITIES.register("cinder_volley", () ->
+            EntityType.Builder.<CinderVolley>of(CinderVolley::new, MobCategory.MISC)
+                    .sized(.1f, .1f).clientTrackingRange(7).updateInterval(1)
+                    .noSave().noSummon().build(MOD_ID + ":cinder_volley"));
 
     private static RegistryObject<SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MOD_ID, name)));
@@ -73,6 +84,8 @@ public final class DraconicArsenal {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(STORMCALL);
             event.accept(RAEVYX_CELL);
+            event.accept(CINDERMAW);
+            event.accept(IGNIVORUS_SHELL);
         }
     }
 }

@@ -1,10 +1,33 @@
 # 群龙军械（Draconic Arsenal）
 
-独立的 GWRE × Saint's Dragons 附属模组开发工程。模组 ID 为 `draconic_arsenal`，Gradle 工程名为 `draconic-arsenal`。首个可玩原型为殷雷龙主题的「殷雷之息」。
+独立的 GWRE × Saint's Dragons 附属模组开发工程。模组 ID 为 `draconic_arsenal`，Gradle 工程名为 `draconic-arsenal`。目前可试玩殷雷龙的「殷雷之息」和噬焰龙的「焰颚」。
 
 Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
+
+## 焰颚 0.3.0 试玩版
+
+[第一人称原速实录](docs/cindermaw-0.3.0.mp4) · [实机截图](docs/cindermaw-030-live.png) · [像素动作稿](docs/cindermaw-preview.png)
+
+在创造栏的「群龙军械」或「战斗」里取出**焰颚**和**噬焰霰弹**。主手持枪，右键点射。命中后看屏幕侧边，细条是待收的余焰，按 GWRE 枪技键（默认 **R**）把它吸进三格弹膛。可反复收火，零头会保留。蓄够一格后，按住右键，看准星下方亮了几点，松开就打出对应的一枪。每枪消耗一枚霰弹。
+
+| 招式 | 按住右键的时间 | 试玩版基础伤害 | 用法 |
+| --- | --- | --- | --- |
+| 普攻 | 点按 | 五颗合计 15 | 命中留火，无整格焰能时按下即射 |
+| 一焰 · 快射 | 0.25 秒 | 五颗合计 20 | 近距离快速补枪 |
+| 二焰 · 噬心 | 0.65 秒 | 首目标 38 | 弹芯飞行慢 15%，命中返半格，向后方最多三只各溅射 9.12 |
+| 三焰 · 熔日 | 1.15 秒 | 直击 20，合爪 36 | 火圈从半径 2 格扩至 6 格，按 R 提前合爪，或等 2 秒自动合爪 |
+
+二焰直接打单体也能吃满首目标伤害。三焰的火圈固定在落点，合爪时按圈内目标的位置结算，最多命中八只。张爪期间还能开普通枪，命中自动收火。表中数值不含护甲、附魔和持续燃烧。
+
+**焰能**　普通枪每次有效命中留半格，命中已燃烧的敌人、击杀或开枪时 4 格内有火焰、岩浆、点燃的营火，额外留四分之一格。每枪只加一次。余焰最多存三格，保留 12 秒，可在同维度 56 格内收取。
+
+**合成**　获得噬焰龙牙齿解锁枪配方。工作台上排放牙齿、噬焰龙心脏、牙齿，中排放烈焰粉、GWRE 下界合金霰弹枪、烈焰粉，下排中间放铜锭。获得噬焰龙翼膜解锁弹药配方，翼膜、火药、烈焰粉、铜锭各一份，无序合成 64 枚。
+
+**制作与验证**　枪身和束箍的造型参考了 [Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun) 和 [Steampunk Quad Shotgun](https://opengameart.org/content/steampunk-quad-shotgun)。弹芯断尾和火焰展开节奏参考了 [Fireball Spritesheet](https://opengameart.org/content/fireball-spritesheet) 和 [Fire Spell Explosion](https://opengameart.org/content/fire-spell-explosion)。本项目手绘贴图，音效暂时调用群龙的噬焰龙和原版声音事件。
+
+构建时运行 `checkCinderFlow` 和 `checkStormFlow`。独立 Forge 测试服已验证空弹、切枪、打空、石墙、重复收火、二焰返还、按合爪瞬间位置结算、自动合爪及八只上限。实录用生存模式和高血量训练目标，尚未实测多人服压力和不同 Boss 的数值平衡。
 
 ## 殷雷之息 0.2.25 试玩版
 
@@ -152,7 +175,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.25.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.3.0.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。
