@@ -7,6 +7,7 @@ public final class StormIgnition {
     public static final int OVERLOADED = 8;
     public static final int OUTLET_FRAMES = 8;
     public static final int PROJECTILE_STEPS = 5;
+    private static final float PROJECTILE_SPEED = 1.15f;
 
     private StormIgnition() {}
 
@@ -41,7 +42,7 @@ public final class StormIgnition {
     // segments, which cover most of the screen, then accelerate towards the reticle.
     public static float projectileStep(float pulse, boolean active, int steps) {
         if (pulse < 1 || steps <= 0) return -1;
-        float elapsed = (pulse - 1) * (active ? 1.16f : 1);
+        float elapsed = (pulse - 1) * PROJECTILE_SPEED * (active ? 1.16f : 1);
         float step;
         if (steps == 1) step = elapsed / 4.2f;
         else if (elapsed < 4.2f) step = elapsed / 2.1f;

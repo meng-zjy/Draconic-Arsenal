@@ -6,13 +6,11 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.23 试玩版
+## 回霆 0.2.24 试玩版
 
-[0.2.23 原声实录](docs/stormcall-0.2.23.mp4) · [雷弹原速对比](docs/stormcall-0223-projectile-ab.mp4) · [第二发雷弹逐帧对照](docs/stormcall-0223-projectile.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
+[0.2.24 原声实录](docs/stormcall-0.2.24.mp4) · [雷弹速度对比（原速）](docs/stormcall-0224-speed-ab.mp4) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-对照画面左侧为 [0.2.22](docs/stormcall-0.2.22.mp4)，右侧为 0.2.23。按住右键时，金白色弹头从枪口穿过红雷，接近目标时加速。弹头经过时，身下的电弧稍微变暗。两段实录的第 1.77 至 1.97 秒可以对比第二发雷弹的位置和轮廓。
-
-在约 11 格的距离上，常态雷弹的飞行动画从约 0.20 秒延长至 0.33 秒。喷射的实际命中时间、伤害和弹药消耗保持不变。
+对照画面左侧为 [0.2.23](docs/stormcall-0.2.23.mp4)，右侧为 0.2.24。常态和超载的雷弹飞行动画均提速 15%。在约 11 格的距离上，常态飞行时间从 0.33 秒缩短至约 0.29 秒，超载从约 0.28 秒缩短至约 0.25 秒。喷射的实际命中时间、伤害和弹药消耗保持不变。
 
 首次开火时，雷环贴着枪口前的电流向前展开，随后碎散。松手就停止发射，枪口余电逐渐消退。从最后一次松手算起，0.4 秒内（含第 8 个游戏刻）再次按下，会接着喷射，省去完整起火动作、重后坐和起火音。
 
@@ -46,6 +44,8 @@ JDK 17 下离线执行 build prepareRunClient 和 checkStormFlow 已通过。独
 
 <details>
 <summary>旧版截图和设计资料</summary>
+
+[0.2.23 雷弹原速对比](docs/stormcall-0223-projectile-ab.mp4) · [第二发雷弹逐帧对照](docs/stormcall-0223-projectile.png) · [0.2.22 原声实录](docs/stormcall-0.2.22.mp4)
 
 [0.2.22 枪口实机四倍慢放](docs/stormcall-0222-outlet-ab.mp4) · [枪口电弧对照图](docs/stormcall-0222-outlet.png) · [0.2.21 原声实录](docs/stormcall-0.2.21.mp4)
 
@@ -150,7 +150,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.23.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.2.24.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

@@ -36,7 +36,12 @@ public final class StormFlowChecks {
                     last = position;
                     visible++;
                 }
-                require(visible >= 350 && visible < (period - 1) * 100, "Readable motion with a gap before the next shot");
+                // One sample is 0.5 ms. Keep close shots visible for at least 155 ms.
+                require(visible >= 310 && visible < (period - 1) * 100, "Readable motion with a gap before the next shot");
+                if (steps == 4) {
+                    int expected = active ? 495 : 574;
+                    require(Math.abs(visible - expected) <= 1, "Travel time for a target 11 blocks away");
+                }
                 require(last >= Math.min(steps, StormIgnition.PROJECTILE_STEPS) - .02f, "Finish the visible path");
             }
         }
