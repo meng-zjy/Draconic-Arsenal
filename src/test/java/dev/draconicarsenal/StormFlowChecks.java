@@ -16,8 +16,31 @@ public final class StormFlowChecks {
         checkFlight();
         checkOverloadMeter();
         checkIgnition();
+        checkProjectiles();
         checkRings();
         checkOutlet();
+    }
+
+    private static void checkProjectiles() {
+        for (boolean active : new boolean[]{false, true}) {
+            int period = active ? StormIgnition.OVERLOADED : StormIgnition.NORMAL;
+            for (int steps = 1; steps <= StormFlight.STEPS; steps++) {
+                float last = -1;
+                int visible = 0;
+                for (int sample = 0; sample < period * 100; sample++) {
+                    float pulse = sample / 100f;
+                    float position = StormIgnition.projectileStep(pulse, active, steps);
+                    if (position < 0) continue;
+                    require(position <= pulse - 1 && position < steps, "Stay behind the confirmed flight front");
+                    require(sample == 100 + visible && position > last, "One continuous forward pass per shot");
+                    last = position;
+                    visible++;
+                }
+                require(visible >= 350 && visible < (period - 1) * 100, "Readable motion with a gap before the next shot");
+                require(last >= Math.min(steps, StormIgnition.PROJECTILE_STEPS) - .02f, "Finish the visible path");
+            }
+        }
+        System.out.println("Stormcall projectile travel, contact bounds and cadence passed.");
     }
 
     private static void checkOutlet() throws IOException {

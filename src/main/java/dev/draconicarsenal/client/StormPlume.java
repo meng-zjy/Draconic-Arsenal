@@ -85,14 +85,17 @@ final class StormPlume {
 
     void draw(StormBreath spell, float partial) {
         double reach = 12;
+        int steps = StormIgnition.PROJECTILE_STEPS;
         for (int i = 0; i < StormFlight.STEPS; i++) {
             long sample = spell.flightPoint(i);
             if (sample == 0) break;
             if (StormFlight.stopped(sample)) {
                 reach = Math.max(.1, anchor.distanceTo(point(sample)));
+                steps = i + 1;
                 break;
             }
         }
+        float shot = StormIgnition.projectileStep(pulse, active, steps);
         if (spell.firing()) outlet(spell.flightPoint(0) != 0);
         Vec3 previous = null;
         for (int i = 0; i < StormFlight.STEPS; i++) {
@@ -115,11 +118,9 @@ final class StormPlume {
             boolean visible = direction.lengthSqr() > .00001;
             if (visible) {
                 if (i == 0 && ring != null && spell.firing()) pulseRing(to);
-                stream(from, to, i, Math.min(1, span), reach, stopped, joined);
-                // A new sample first moves one tick after launch. Never draw ahead of a
-                // confirmed segment, through a wall, or across an empty slot after release.
-                if (pulse >= i + 1 && pulse < i + 2 && i < 5) {
-                    projectile(from, to, i, pulse - i - 1, stopped);
+                stream(from, to, i, Math.min(1, span), reach, stopped, joined, shot);
+                if (shot >= i && shot < i + 1) {
+                    projectile(from, to, i, shot - i, stopped);
                 }
             }
             if (stopped && visibility > .55f) {
@@ -192,16 +193,19 @@ final class StormPlume {
         Vec3 width = normal.cross(b.subtract(a)).normalize();
         if (width.lengthSqr() < .01) width = StormAtlas.right(normal);
         Vec3 along = width.cross(normal);
-        double fade = 1 - (index + t) / 5;
-        double size = Math.min(.24, ray.length() * .054 / projection)
-                * (active ? 1.24 : 1) * (opening ? 1 : .62) * (.48 + .52 * fade);
+        double remaining = StormIgnition.PROJECTILE_STEPS - index - t;
+        double size = Math.min(.36, ray.length() * .052 / projection)
+                * (active ? 1.14 : 1) * (opening ? 1 : .92)
+                * (.8 + .2 * remaining / StormIgnition.PROJECTILE_STEPS);
         // Keep the nose at the moving point. In a head-on view a long streak
         // would appear to fly sideways, so shorten it to just the hot core.
         double travel = Math.abs(along.dot(head.subtract(mouth)));
         if (local) travel *= ray.length() / mouth.distanceTo(atlas.eye);
-        double length = Math.min(size * 4.6, travel + size * .35);
+        double length = Math.min(size * 3.35, travel + size * .45);
+        // Grow out of the bore without flattening into a vertical flash at launch.
+        size = Math.min(size, length * .6);
         int variant = (active ? 2 : 0) + (index & 1);
-        int alpha = (int) (255 * visibility * Math.min(1, fade * 3) * (stopped ? 1 - t * t : 1));
+        int alpha = (int) (255 * visibility * Math.min(1, stopped ? (1 - t) * 4 : remaining * 1.5));
         atlas.strip(head.subtract(along.scale(length)), head, width.scale(size), width.scale(size),
                 128.05 + 32 * variant, 208.05, 31.9, 15.9, alpha);
         if (detail > 0 && opening && index < 2) {
@@ -221,7 +225,8 @@ final class StormPlume {
 
     // The four-tick arcs share world-space knots between adjacent flight samples.
     // Stagger their leading and trailing edges so there's no permanent, solid beam.
-    private void stream(Vec3 a, Vec3 b, int index, double span, double reach, boolean stopped, boolean joined) {
+    private void stream(Vec3 a, Vec3 b, int index, double span, double reach, boolean stopped,
+                        boolean joined, float shot) {
         Vec3 axis = b.subtract(a).normalize();
         Vec3 side = axis.cross(atlas.eye.subtract(a)).normalize();
         if (side.lengthSqr() < .01) side = StormAtlas.right(axis);
@@ -254,7 +259,7 @@ final class StormPlume {
                 // Keep the first block tight. The arcs separate gradually along the flight path.
                 spread *= (focused ? .84 : 1) * Math.min(.72, distance * .24);
                 // The leading arc meets the projectile, then spreads behind it.
-                if (i == 0 && pulse < 6) spread *= Math.min(1, Math.abs(pulse - 1 - index - t) * 1.6);
+                if (i == 0 && shot >= 0) spread *= Math.min(1, Math.abs(shot - index - t) * 1.6);
                 if ((stopped && j == sections) || (j == 0 && index == 0)) spread = 0;
                 double broad = Math.sin(Math.PI * u) * offset;
                 double twist = tilt + .88 * Math.sin(6 * u + seed);
@@ -265,7 +270,7 @@ final class StormPlume {
                 // Carry the bend through the throat of the ring. All strands share this motion,
                 // which vanishes at both ends of the first segment and at the projectile nose.
                 if (index == 0 && j > 0 && j < sections) {
-                    double passing = Math.min(1, Math.abs(pulse - 1 - t) * 2);
+                    double passing = Math.min(1, Math.abs(shot - t) * 2);
                     double wave = Math.sin(8 * t - 1.2 * time) + .45 * Math.sin(15 * t - 1.7 * time);
                     double radius = Math.min(.055, depth * .012 / projection);
                     knot = knot.add(side.scale(radius * Math.sin(Math.PI * t) * wave * passing * span));
@@ -282,6 +287,12 @@ final class StormPlume {
                 width *= .5 * (.68 + unit(key + 11) * .40) * (i > 1 ? .76 : 1);
                 if (index == 0) width *= .69 + .31 * t;
                 double extra = i == 2 ? StormIgnition.thirdArc(surge, u) : 1;
+                // Keep a continuous arc under the gold core, even when translucent
+                // sorting puts the nearest section of hot lightning in front of it.
+                if (shot > 0) {
+                    double behind = shot - (index + (j - .5) / sections);
+                    if (behind > 0 && behind < .6) extra *= .52 + 1.6 * Math.abs(behind - .3);
+                }
                 if (prev != null && StormIgnition.arcVisible(age, u) && alpha * extra > 8) {
                     atlas.strip(prev, knot, side.scale(prevWidth), side.scale(width),
                             128.05 + (key & 3) * 32, 4.05 + row * 16, 31.9, 7.9, (int) (alpha * extra));
