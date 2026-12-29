@@ -3,6 +3,7 @@ package dev.draconicarsenal.client;
 import dev.draconicarsenal.StormBreath;
 import dev.draconicarsenal.StormFlight;
 import dev.draconicarsenal.StormIgnition;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Draw the server's swept segments. The pressure waves and impact sparks share their actual endpoints. */
@@ -22,6 +23,7 @@ final class StormPlume {
     private final boolean focused;
     private final float time;
     private final float pulse;
+    private final float chainAge;
     private final boolean opening;
     private final float surge;
     private final float visibility;
@@ -55,6 +57,10 @@ final class StormPlume {
         long press = spell.visibleSprayAge();
         int skill = spell.visibleOverloadAge();
         this.pulse = StormIgnition.pulseAge(press, skill, active, discharge) + partial;
+        // PULSE_TIME is updated by the server only when a linked volley is
+        // actually released. It gives the ring a short, event-driven split
+        // instead of leaving a second hoop permanently attached to the muzzle.
+        this.chainAge = spell.pulseAge() + partial;
         this.opening = StormIgnition.opening(press, spell.resumed(), skill, discharge);
         this.surge = skill + partial;
         float biting = spell.collapseAge() + partial;
@@ -151,7 +157,7 @@ final class StormPlume {
     }
 
     private void coil(int frame, double radius, Vec3 jetEdge, float glow) {
-        Vec3 side, up;
+        Vec3 side, up, barrel;
         if (local) {
             // Form the ring perpendicular to the barrel in the hand's 70-degree
             // projection, then convert its depth back to the world projection.
@@ -159,7 +165,7 @@ final class StormPlume {
             double lens = projection / StormHand.HAND_PROJECTION;
             Vec3 axis = mouth.subtract(bore);
             Vec3 axial = forward.scale(axis.dot(forward));
-            Vec3 barrel = axial.add(axis.subtract(axial).scale(lens)).normalize();
+            barrel = axial.add(axis.subtract(axial).scale(lens)).normalize();
             // The jet edge is perpendicular to the barrel in both projections.
             up = jetEdge;
             side = barrel.cross(up);
@@ -167,22 +173,74 @@ final class StormPlume {
         } else {
             side = StormAtlas.right(forward);
             up = forward.cross(side);
+            barrel = forward;
         }
-        double size = switch (frame) {
-            case 0 -> .87 - .20 * pulse;
-            case 1 -> .74 + .26 * Math.min(1, (pulse - 1) * 1.8);
-            case 2 -> opening ? .98 : .85;
-            default -> .78;
-        };
-        radius *= size;
-        int alpha = (int) (255 * glow * Math.max(.38f, visibility) * (frame == 3 ? .58 : 1));
-        if (active && detail > 0) {
-            double rear = radius * .84;
-            atlas.tile(bore.lerp(mouth, .61), side.scale(rear), up.scale(rear),
-                    96, frame < 2 ? 32 : 0, 32, 32, alpha);
+        if (pulseRing(frame, radius, side, up, barrel, glow)) return;
+        // There is deliberately no idle ring. The muzzle keeps its compact
+        // outlet glow, while the larger ring exists only as a readable action.
+    }
+
+    /**
+     * Draw one of the three short ring actions. The atlas already contains
+     * full, broken and open-ring frames, so the animation stays pixelated and
+     * uses the same material as the projectile.
+     */
+    private boolean pulseRing(int frame, double radius, Vec3 side, Vec3 up, Vec3 barrel, float glow) {
+        final int mode;
+        final float age;
+        if (active && surge < 8.5f) {
+            mode = 2; // overload: recall from in front of the muzzle
+            age = surge;
+        } else if (!active && opening && pulse < 5.5f) {
+            mode = 0; // cold start: push the ring into the shot
+            age = pulse;
+        } else if (chainAge >= 0 && chainAge < 5.5f) {
+            mode = 1; // linked pulse: split and feed the main current
+            age = chainAge;
+        } else {
+            return false;
         }
-        Vec3 center = frame == 0 ? bore.lerp(mouth, .80) : mouth;
-        atlas.tile(center, side.scale(radius), up.scale(radius), 128 + 32 * frame, 224, 32, 32, alpha);
+
+        float t = Mth.clamp(age / (mode == 0 ? 5.5f : 5f), 0, 1);
+        float eased = 1 - (1 - t) * (1 - t);
+        double distance;
+        double size;
+        int ringFrame;
+        int alpha;
+        if (mode == 0) {
+            distance = .16 + .96 * eased;
+            size = radius * (.66 + .27 * eased);
+            ringFrame = age < 1.2f ? 0 : age < 2.8f ? 1 : age < 4.2f ? 2 : 3;
+            alpha = (int) (255 * glow * Math.min(1, (1 - t) * 1.4 + .28));
+        } else if (mode == 1) {
+            // The two open halves move apart briefly, then fade into the
+            // current. A single atlas tile keeps the silhouette pixel-like.
+            distance = .40 + .36 * Math.sin(Math.PI * Math.min(1, t));
+            size = radius * (.82 + .18 * Math.min(1, t * 1.5));
+            ringFrame = age < 1.0f ? 2 : 3;
+            alpha = (int) (255 * glow * Math.min(1, (1 - t) * 1.65));
+        } else {
+            distance = 1.10 * (1 - eased);
+            size = radius * (1.03 - .26 * eased);
+            ringFrame = age < 1.3f ? 3 : age < 3.2f ? 2 : 1;
+            alpha = (int) (255 * glow * Math.min(1, (1 - t) * 1.55 + .18));
+        }
+        if (alpha < 4) return true;
+        Vec3 center = mouth.add(barrel.scale(distance));
+        Vec3 ringSide = side.scale(size);
+        Vec3 ringUp = up.scale(size);
+        atlas.tile(center, ringSide, ringUp, 128 + 32 * ringFrame, 224, 32, 32, alpha);
+
+        // A short, offset companion arc prevents the broken frame from reading
+        // as a static circle, while keeping the effect small in first person.
+        if (mode == 1 && detail > 0 && age > .8f && age < 4.6f) {
+            double split = size * .54 * Math.sin(Math.PI * Math.min(1, t));
+            atlas.tile(center.add(side.scale(split)), side.scale(size * .44), ringUp.scale(.44),
+                    192, 224, 32, 32, alpha * 3 / 5);
+            atlas.tile(center.subtract(side.scale(split)), side.scale(size * .44), ringUp.scale(.44),
+                    224, 224, 32, 32, alpha * 3 / 5);
+        }
+        return true;
     }
 
     private void projectile(Vec3 a, Vec3 b, int index, float t, boolean stopped) {
