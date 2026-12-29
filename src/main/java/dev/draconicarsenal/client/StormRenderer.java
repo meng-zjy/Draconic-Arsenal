@@ -75,7 +75,7 @@ public final class StormRenderer extends EntityRenderer<StormBreath> {
                     .add(up.scale(screen.y * .68 / projection));
         }
         new StormPlume(atlas, anchor, bore, forward, local, projection, spell, partial, effects, detail)
-                .draw(spell, partial, player.getTicksUsingItem());
+                .draw(spell, partial);
 
         if (spell.dischargedHere() && spell.overloadAge() < 10) {
             effects.shock(bore, forward, up, spell.overloadAge() + partial, local, projection);

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.draconicarsenal.DraconicArsenal;
 import dev.draconicarsenal.StormBreath;
+import dev.draconicarsenal.StormIgnition;
 import dev.draconicarsenal.StormcallItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -50,7 +51,12 @@ public final class StormHand implements IClientItemExtensions {
                 ItemProperties.register(gun, ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID, "flow"),
                         (stack, level, entity, seed) -> {
                             if (!using(stack, entity)) return 0;
-                            int frame = pulseFrame(entity.getTicksUsingItem(), remaining(stack, entity));
+                            var mc = Minecraft.getInstance();
+                            StormBreath breath = entity == mc.player ? StormMarks.localBreath(mc) : null;
+                            int left = remaining(stack, entity);
+                            long ticks = breath == null ? entity.getTicksUsingItem() : breath.visibleSprayAge();
+                            if (breath != null && breath.dischargedHere() && left > 0) ticks = breath.visibleOverloadAge();
+                            int frame = pulseFrame(ticks, left);
                             // The outlet flashes, the chamber refills, then the charge runs up the barrel.
                             return frame < 2 ? .75f : frame < 4 ? .25f : .5f;
                         });
@@ -67,8 +73,9 @@ public final class StormHand implements IClientItemExtensions {
     }
 
     // One clock for the item and the first flight segment. Overload starts on a fresh crest.
-    static int pulseFrame(int ticks, int overloadLeft) {
-        return overloadLeft > 0 ? Math.floorMod(-overloadLeft, 8) * 6 / 8 : ticks % 10 * 6 / 10;
+    static int pulseFrame(long ticks, int overloadLeft) {
+        int period = overloadLeft > 0 ? StormIgnition.OVERLOADED : StormIgnition.NORMAL;
+        return (int) (ticks % period) * 6 / period;
     }
 
     @Override
@@ -80,17 +87,25 @@ public final class StormHand implements IClientItemExtensions {
     @Override
     public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack,
                                            float partial, float equip, float swing) {
-        if (!player.isUsingItem() || !player.getUseItem().is(stack.getItem()) || arm != player.getMainArm()) return false;
+        if (arm != player.getMainArm()) return false;
         StormBreath breath = StormMarks.localBreath(Minecraft.getInstance());
         brace(pose, player, breath, partial);
         return false;
     }
 
     private static void brace(PoseStack pose, LocalPlayer player, StormBreath breath, float partial) {
-        float ticks = player.getTicksUsingItem() + partial;
-        float kick = breath == null ? 0 : recoil(breath, partial);
+        boolean held = breath == null ? player.getUseItem().getItem() instanceof StormcallItem : breath.firing();
+        if (!held && (breath == null || !StormIgnition.warm(breath.idleAge()))) return;
+        float ticks = breath == null ? player.getTicksUsingItem() + partial : breath.visibleSprayAge() + partial;
+        float fade = held ? 1 : StormIgnition.afterglow(breath.idleAge() + partial);
+        float kick = breath == null ? 0 : recoil(breath, partial) * fade;
         float lift = Mth.clamp(ticks / 3, 0, 1);
-        float entry = impulse(ticks, 6);
+        if (breath != null && breath.resumed() && held) {
+            float start = StormIgnition.afterglow(breath.idleAge() - breath.sprayAge());
+            lift = Mth.lerp(Mth.clamp(ticks / 2, 0, 1), start, 1);
+        }
+        lift *= fade;
+        float entry = breath == null || breath.resumed() ? 0 : impulse(ticks, 6) * fade;
         int sign = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         pose.translate(sign * (-.069 * lift + .022 * kick), .047 * lift + .016 * kick, .03 * lift + .044 * kick);
         pose.mulPose(Axis.XP.rotationDegrees(2.1f * kick + 2.8f * entry));
@@ -106,7 +121,7 @@ public final class StormHand implements IClientItemExtensions {
         float yaw = Mth.lerp(partial, player.yBobO, player.yBob);
         pose.mulPose(Axis.XP.rotationDegrees((player.getViewXRot(partial) - pitch) * .1f));
         pose.mulPose(Axis.YP.rotationDegrees((player.getViewYRot(partial) - yaw) * .1f));
-        if (player.isUsingItem()) brace(pose, player, breath, partial);
+        brace(pose, player, breath, partial);
         pose.translate(left ? -.56 : .56, -.52, -.72);
         var model = Minecraft.getInstance().getItemRenderer().getModel(player.getMainHandItem(), player.level(), player, 0);
         model.applyTransform(left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
@@ -124,7 +139,7 @@ public final class StormHand implements IClientItemExtensions {
     }
 
     static float recoil(StormBreath breath, float partial) {
-        float t = breath.sprayAge() + partial;
+        float t = breath.ignitionAge() + partial;
         if (breath.dischargedHere() && breath.overloadAge() < 8) {
             float age = breath.overloadAge() + partial;
             // Brief draw-in, hard stop, then a small undershoot on the way back to idle.
@@ -134,7 +149,8 @@ public final class StormHand implements IClientItemExtensions {
         // Brace once on ignition. Sustained pressure has no connection to the ammo or damage clock.
         float drift = .062f * Mth.sin(t * .63f) + .034f * Mth.sin(t * 1.73f) + .025f * Mth.sin(t * 2.71f);
         return (breath.overloadLeft() > 0 ? .69f + 1.5f * drift : .32f + drift)
-                + 1.12f * impulse(t, 6) + snap(breath.collapseAge() + partial);
+                + (breath.resumed() ? 0 : 1.12f * impulse(breath.visibleSprayAge() + partial, 6))
+                + snap(breath.collapseAge() + partial);
     }
 
     private static float snap(float age) {

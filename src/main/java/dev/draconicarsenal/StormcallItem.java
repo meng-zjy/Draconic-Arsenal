@@ -101,6 +101,7 @@ public final class StormcallItem extends GunItem implements GunSkillItem {
             if (!level.isClientSide) player.displayClientMessage(Component.translatable("stormcall.draconic_arsenal.empty"), true);
             return InteractionResultHolder.fail(stack);
         }
+        if (player instanceof ServerPlayer serverPlayer) StormBreath.press(serverPlayer, stack);
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }

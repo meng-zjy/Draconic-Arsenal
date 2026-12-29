@@ -12,6 +12,37 @@ public final class StormFlowChecks {
         checkLinks();
         checkFlight();
         checkOverloadMeter();
+        checkIgnition();
+    }
+
+    private static void checkIgnition() {
+        require(StormIgnition.warm(0) && StormIgnition.warm(8) && !StormIgnition.warm(9),
+                "A 400 ms pause is still warm, 450 ms is a fresh start");
+        require(StormIgnition.resume(17, 25, 26) && !StormIgnition.resume(17, 26, 27)
+                && !StormIgnition.resume(-100, -100, 0), "Use the press time even if payment is one tick later");
+        require(StormIgnition.visibleAge(1, 0) == 0 && StormIgnition.visibleAge(2, 1) == 1
+                && StormIgnition.visibleAge(100, 0) == 98, "A late sync cannot replay the opening");
+        long released = -100;
+        int openings = 0;
+        for (int press = 0; press < 10; ++press) {
+            long now = press * 8L;
+            boolean resumed = StormIgnition.resume(released, now, now + 1);
+            if (StormIgnition.opening(0, resumed, 120, false)) ++openings;
+            released = now + 2;
+        }
+        require(openings == 1, "Repeated taps move the release deadline without replaying ignition");
+        require(StormIgnition.afterglow(0) == 1 && StormIgnition.afterglow(4) == .5f
+                && StormIgnition.afterglow(8) == 0, "The muzzle fades without extending the attack");
+        for (int t = 0; t < 80; t++) {
+            require(StormIgnition.pulseAge(t, 120, false, false) == t % 10, "Normal jet cadence");
+            require(StormIgnition.pulseAge(27 + t, t, true, true) == t % 8, "Overload resets the jet phase");
+            require(StormIgnition.opening(27 + t, true, t, true) == (t < 5), "Only one overload burst");
+            require(!StormIgnition.opening(t, true, 33 + t, false), "Tap during overload must not repeat kick");
+        }
+        require(StormIgnition.thirdArc(0, 0) == 0 && StormIgnition.thirdArc(1, .1) > 0
+                && StormIgnition.thirdArc(1, .8) == 0 && StormIgnition.thirdArc(3, 1) == 1,
+                "The third arc must grow from the muzzle over three ticks");
+        System.out.println("Stormcall tap window, muzzle fade, jet cadence and overload opening passed.");
     }
 
     private static void checkMarks() {

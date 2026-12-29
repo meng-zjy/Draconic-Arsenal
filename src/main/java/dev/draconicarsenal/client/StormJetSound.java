@@ -2,6 +2,7 @@ package dev.draconicarsenal.client;
 
 import dev.draconicarsenal.DraconicArsenal;
 import dev.draconicarsenal.StormBreath;
+import dev.draconicarsenal.StormIgnition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -66,7 +67,9 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
             // The opening thunder is a one-shot sent by the server. Starting or resuming
             // a loop late must never retrigger it, even when joining mid-overload.
             boolean overloaded = channel.overloadLeft() > 0;
-            boolean audible = channel.firing() && channel.sprayAge() >= 4
+            // Keep an existing loop silent between taps instead of layering fresh starts.
+            boolean audible = (channel.firing() || current != null && StormIgnition.warm(channel.idleAge()))
+                    && channel.ignitionAge() >= 4
                     && channel.overloadAge() >= StormBreath.OVERLOAD_CUE_TICKS
                     && mc.player.distanceToSqr(channel) < 24 * 24
                     && mc.options.getSoundSourceVolume(SoundSource.PLAYERS) > 0
@@ -76,7 +79,7 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
                 entry.setValue(null);
                 current = null;
             }
-            if (!audible) continue;
+            if (!audible || !channel.firing()) continue;
             if (current == null || current.isStopped()
                     || channel.tickCount % 20 == 0 && !sounds.isActive(current)) {
                 var sound = new StormJetSound(channel, mc.player.getId() == channel.casterId(), overloaded);
@@ -95,8 +98,13 @@ public final class StormJetSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (breath.isRemoved() || !breath.firing() || breath.level() != Minecraft.getInstance().level) {
+        if (breath.isRemoved() || breath.level() != Minecraft.getInstance().level) {
             stop();
+            return;
+        }
+        if (!breath.firing()) {
+            volume = 0;
+            age = 0;
             return;
         }
         updatePosition();

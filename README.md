@@ -10,9 +10,13 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [0.2.20 实机能力展示](docs/stormcall-0.2.20.mp4) · [枪口实机短片](docs/stormcall-nozzle-demo.mp4) · [核心战斗实机演示](docs/stormcall-0.2.15.mp4) · [回链交互演示](docs/stormcall-link-study.html) · [雷龙喷射对照](docs/stormcall-iaf-study.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-枪口实机短片从[持枪](docs/stormcall-nozzle-held.png)开始，约第 1.2 秒[开火扫射](docs/stormcall-nozzle-spray.png)，第 7 秒[开启超载](docs/stormcall-nozzle-kick.png)。喷射时，后圈随枪管亮纹收紧，红雷从前圈中心射出，向远处逐渐变细。超载时线圈更亮，中心电流更粗。粒子设为「最少」时只显示前圈。
+枪口实机短片保留了游戏原声。从[持枪](docs/stormcall-nozzle-held.png)开始，约第 1.1 秒[连续点射四次](docs/stormcall-nozzle-spray.png)，第 3.6 秒重新按住右键扫射，第 9.9 秒[开启超载](docs/stormcall-nozzle-kick.png)。
 
-[枪口特写（左为常态，右为超载）](docs/stormcall-nozzle-coil.png) · [左手持枪](docs/stormcall-nozzle-left.png) · [超载持续喷射](docs/stormcall-nozzle-overload.png) · [早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)
+首次开火时，亮芯聚拢，电圈收紧再张开，雷弹穿圈射出。松手就停止发射，枪口余电逐渐消退。从最后一次松手算起，0.4 秒内（含第 8 个游戏刻）再次按下，会接着喷射，省去完整起火动作、重后坐和起火音。
+
+持续喷射时，电圈暗下来，常态每 0.5 秒射出一颗小雷弹。超载时双圈亮起，第三道电弧用约 0.15 秒从枪口向前展开，小雷弹间隔缩短到 0.4 秒。粒子设为「最少」时只保留前圈。雷弹沿实际弹道移动，属于视觉反馈，不额外消耗弹药或造成伤害。
+
+[常态与超载实机慢放（左为常态）](docs/stormcall-nozzle-slow.gif) · [穿圈特写](docs/stormcall-nozzle-coil.png) · [左手持枪](docs/stormcall-nozzle-left.png) · [超载持续喷射](docs/stormcall-nozzle-overload.png) · [早期枪口电流原型对比](docs/stormcall-nozzle-prototype.mp4)
 
 [雷牙回链实机对比](docs/stormcall-0220-audio-ab.mp3)　前半段是 0.2.19，第 7 秒起是 0.2.20。两段使用相同的录制音量和导出增益。对比第 1 秒和第 8 秒的常态回链，或第 3.5 秒和第 10.5 秒的超载回链。新版略微调高了雷牙音量，咬合时喷射声短暂减弱，随后平滑恢复。落雷和超载起手的音量保持不变。
 

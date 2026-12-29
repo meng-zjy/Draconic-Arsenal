@@ -56,6 +56,8 @@ public final class StormBreath extends Entity {
     private static final EntityDataAccessor<Boolean> FIRING = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> READY_AT = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> IGNITION = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> RELEASED = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> CONFIRMED = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> STRIKE = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> PULSE_TIME = SynchedEntityData.defineId(StormBreath.class, EntityDataSerializers.LONG);
@@ -73,6 +75,8 @@ public final class StormBreath extends Entity {
     private Vec3 previousAim;
     private final Shot[] gaps = new Shot[StormFlight.STEPS * 2];
     private long lastAdvanced = Long.MIN_VALUE;
+    private long pressedAt = -100;
+    private long seenStart = -100, seenDischarge = -100;
     private record Shot(Vec3 position, Vec3 velocity, long launched) {}
     private final Shot[] flying = new Shot[StormFlight.STEPS];
     private boolean inFlight;
@@ -104,6 +108,8 @@ public final class StormBreath extends Entity {
         entityData.define(FIRING, true);
         entityData.define(READY_AT, 0L);
         entityData.define(START, 0L);
+        entityData.define(IGNITION, 0L);
+        entityData.define(RELEASED, -100L);
         entityData.define(CONFIRMED, -100L);
         entityData.define(STRIKE, -100L);
         entityData.define(PULSE_TIME, -100L);
@@ -123,6 +129,15 @@ public final class StormBreath extends Entity {
         return player.getPersistentData().getInt(STORED);
     }
 
+    static void press(ServerPlayer player, ItemStack stack) {
+        // use() can precede the first paid use tick. Measure the pause at input,
+        // without actually starting the effect until the shot is paid for.
+        StormBreath channel = current(player);
+        if (channel != null && channel.held == stack && !channel.firing()) {
+            channel.pressedAt = player.level().getGameTime();
+        }
+    }
+
     static void channel(ServerPlayer player, ItemStack stack) {
         StormBreath channel = current(player);
         if (channel == null || channel.held != stack) {
@@ -133,7 +148,7 @@ public final class StormBreath extends Entity {
             channel.targets = new StormTargets(player);
             channel.damage = new StormDamage(player, channel, channel.targets);
             channel.entityData.set(OWNER, player.getId());
-            channel.entityData.set(START, player.level().getGameTime());
+            channel.beginSpray();
             channel.entityData.set(READY_AT, readyAt(player));
             channel.entityData.set(CHARGE, chargeOf(player));
             channel.setPos(player.getEyePosition());
@@ -145,7 +160,7 @@ public final class StormBreath extends Entity {
             channel.flow.breakFocus();
             channel.paidTicks = 0;
             channel.entityData.set(FIRING, true);
-            channel.entityData.set(START, player.level().getGameTime());
+            channel.beginSpray();
             channel.entityData.set(DISCHARGE_A, StormFlow.NONE);
             channel.entityData.set(DISCHARGE_B, StormFlow.NONE);
             channel.entityData.set(STRIKE, -100L);
@@ -167,15 +182,20 @@ public final class StormBreath extends Entity {
         channel.flow.breakFocus();
         channel.previousAim = null;
         channel.entityData.set(PROGRESS, 0);
+        channel.entityData.set(RELEASED, player.level().getGameTime());
+        channel.pressedAt = -100;
         channel.entityData.set(FIRING, false);
         channel.entityData.set(HIT, StormFlow.NONE);
         channel.damage.flush(List.of(), channel.overloadLeft() > 0);
-        if (!channel.inFlight && !channel.flow.marked() && !channel.arrived && channel.collapseAge() >= 10) channel.discard();
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (level().isClientSide) {
+            if (key == START) seenStart = level().getGameTime();
+            if (key == READY_AT) seenDischarge = level().getGameTime();
+        }
         int slot = MARKS.indexOf(key);
         if (slot >= 0) markTicks[slot] = tickCount;
     }
@@ -203,6 +223,17 @@ public final class StormBreath extends Entity {
     }
     public long confirmedAge() { return level().getGameTime() - entityData.get(CONFIRMED); }
     public long sprayAge() { return Math.max(0, level().getGameTime() - entityData.get(START)); }
+    // Client clocks can lead the first tracked segment by a tick. Keep the initial
+    // compression visible, but never replay it for somebody entering tracking range.
+    public long visibleSprayAge() {
+        return StormIgnition.visibleAge(sprayAge(), level().getGameTime() - seenStart);
+    }
+    public int visibleOverloadAge() {
+        return (int) StormIgnition.visibleAge(overloadAge(), level().getGameTime() - seenDischarge);
+    }
+    public long ignitionAge() { return Math.max(0, level().getGameTime() - entityData.get(IGNITION)); }
+    public long idleAge() { return level().getGameTime() - entityData.get(RELEASED); }
+    public boolean resumed() { return !entityData.get(START).equals(entityData.get(IGNITION)); }
     public long collapseAge() { return level().getGameTime() - entityData.get(COLLAPSE); }
     public int victimSlot() { return entityData.get(VICTIM); }
     public int returnTo(int slot) { return (int) ((entityData.get(RETURN_PATH.get(slot)) >>> 51) & 15) - 1; }
@@ -259,8 +290,17 @@ public final class StormBreath extends Entity {
         confirmDamage(marked, true, true);
     }
 
+    private void beginSpray() {
+        // START is also the cut-off for the previous press's in-flight shots.
+        long now = level().getGameTime();
+        entityData.set(START, now);
+        if (!StormIgnition.resume(entityData.get(RELEASED), pressedAt, now)) entityData.set(IGNITION, now);
+    }
+
     private void playOpening() {
-        if (overloadAge() >= OVERLOAD_CUE_TICKS) activation(DraconicArsenal.PULSE.get(), 1.14f, .79f);
+        if (!resumed() && overloadAge() >= OVERLOAD_CUE_TICKS) {
+            activation(DraconicArsenal.PULSE.get(), 1.14f, .79f);
+        }
     }
 
     private void activation(SoundEvent event, float localVolume, float nearbyVolume) {
@@ -503,7 +543,11 @@ public final class StormBreath extends Entity {
         if (fresh || paidTicks % 4 == 0 || pulsed || flow.struck() || (!spraying && damage.hasPending())) {
             confirmDamage(priority, overloaded, pulsed || flow.struck(), recalled);
         }
-        if (!spraying && !flow.marked() && !inFlight && !arrived && !damage.hasPending() && collapseAge() >= 10) {
+        // A wall hit leaves no marks. Keep the channel through a press on the last
+        // warm tick, even if the first paid use tick hasn't run yet.
+        if (!spraying && caster.getUseItem() != held && !StormIgnition.warm(idleAge())
+                && !flow.marked() && !inFlight && !arrived
+                && !damage.hasPending() && collapseAge() >= 10) {
             discard();
             return;
         }
