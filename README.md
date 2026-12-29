@@ -6,11 +6,13 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.21 试玩版
+## 回霆 0.2.22 试玩版
 
-[0.2.21 原声实录](docs/stormcall-0.2.21.mp4) · [新旧实机四倍慢放](docs/stormcall-0221-ring-ab.mp4) · [同帧对照图](docs/stormcall-0221-ring.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
+[0.2.22 原声实录](docs/stormcall-0.2.22.mp4) · [枪口实机四倍慢放](docs/stormcall-0222-outlet-ab.mp4) · [同帧对照图](docs/stormcall-0222-outlet.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
-慢放和对照图左侧为[上次实录](docs/stormcall-ring-pulse-live.mp4)，右侧为 0.2.21。原声实录约第 1.3 秒能看到雷弹穿环，第 3 秒雷链形成，雷环分成两段汇入电流。第 7 秒超载冲击波向外扩散，随后小环沿电流收回枪口。
+对照画面左侧为 [0.2.21](docs/stormcall-0.2.21.mp4)，右侧为 0.2.22。新版修复了枪口初火和主电流之间的断口。短电弧从枪口向前跳动，穿过雷环后逐渐分开。扫射转向时，相邻电弧沿同一个接点转折。
+
+原声实录中，第 1.37 秒可以看到雷弹穿环后的电流，第 3.10 秒雷环分裂，第 5.50 秒持续扫射，第 7.50 秒超载雷环沿电流收回枪口。
 
 首次开火时，雷环贴着枪口前的电流向前展开，随后碎散。松手就停止发射，枪口余电逐渐消退。从最后一次松手算起，0.4 秒内（含第 8 个游戏刻）再次按下，会接着喷射，省去完整起火动作、重后坐和起火音。
 
@@ -44,6 +46,8 @@ JDK 17 下离线执行 build prepareRunClient 和 checkStormFlow 已通过。独
 
 <details>
 <summary>旧版截图和设计资料</summary>
+
+[0.2.21 雷环实机慢放](docs/stormcall-0221-ring-ab.mp4) · [雷环对照图](docs/stormcall-0221-ring.png) · [调整雷环前的实录](docs/stormcall-ring-pulse-live.mp4)
 
 [0.2.18 与 0.2.19 雷牙音量对比](docs/stormcall-0219-audio-ab.mp3)
 
@@ -144,7 +148,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.2.21.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.2.22.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

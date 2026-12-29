@@ -1,12 +1,15 @@
 package dev.draconicarsenal;
 
-/** Deterministic server-tick regression checks with no client, game world, or network. */
+import javax.imageio.ImageIO;
+import java.io.IOException;
+
+/** Deterministic gameplay and rendering checks with no client, game world, or network. */
 public final class StormFlowChecks {
     private static void require(boolean result, String message) {
         if (!result) throw new AssertionError(message);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         checkMarks();
         checkFocus();
         checkLinks();
@@ -14,6 +17,43 @@ public final class StormFlowChecks {
         checkOverloadMeter();
         checkIgnition();
         checkRings();
+        checkOutlet();
+    }
+
+    private static void checkOutlet() throws IOException {
+        for (int step = 0; step < 400; step++) {
+            double age = step / 100.0;
+            double other = (age + 2) % 4;
+            require((StormIgnition.arcVisible(age, 0) && StormIgnition.arcVisible(age, 1))
+                    || (StormIgnition.arcVisible(other, 0) && StormIgnition.arcVisible(other, 1)),
+                    "A full arc must survive each handoff at age " + age);
+        }
+        try (var input = StormFlowChecks.class.getResourceAsStream(
+                "/assets/draconic_arsenal/textures/effect/storm_current.png")) {
+            require(input != null, "Missing lightning atlas");
+            var atlas = ImageIO.read(input);
+            for (boolean active : new boolean[]{false, true}) {
+                int period = active ? StormIgnition.OVERLOADED : StormIgnition.NORMAL;
+                int top = active ? 1008 : 992;
+                for (int frame = 0; frame < StormIgnition.OUTLET_FRAMES; frame++) {
+                    float pulse = period * (frame + .5f) / StormIgnition.OUTLET_FRAMES;
+                    require(StormIgnition.outletFrame(pulse, active) == frame, "Outlet animation skipped a frame");
+                    // Track connected bright pixels from the bore to the two center texels at the outlet.
+                    int center = (1 << 7) | (1 << 8);
+                    int connected = center;
+                    for (int x = 0; x < 32; x++) {
+                        int bright = 0;
+                        for (int y = 0; y < 16; y++) {
+                            int pixel = atlas.getRGB(frame * 32 + x, top + y);
+                            if ((pixel >>> 24) >= 200 && (pixel >> 16 & 255) >= 240) bright |= 1 << y;
+                        }
+                        connected = bright & (connected | connected << 1 | connected >> 1);
+                    }
+                    require((connected & center) == center, "Broken muzzle arc at row " + top + ", frame " + frame);
+                }
+            }
+        }
+        System.out.println("Stormcall muzzle continuity and arc handoffs passed.");
     }
 
     private static void checkRings() {

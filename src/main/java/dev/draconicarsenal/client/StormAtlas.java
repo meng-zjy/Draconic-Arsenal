@@ -45,9 +45,13 @@ final class StormAtlas {
         strip(pos.subtract(side), pos.add(side), up, up, u + .025, v + .025, w - .05, h - .05, alpha);
     }
 
-    // The lower ten rows contain the three 64 px muzzle animations in playback order.
+    // Ten rows of ring frames, followed by two rows of 32 x 16 muzzle currents.
     void ring(Vec3 pos, Vec3 along, Vec3 up, int frame, int alpha) {
         tile(pos, along, up, frame % 4 * 64, 352 + frame / 4 * 64, 64, 64, alpha);
+    }
+
+    void outlet(Vec3 bore, Vec3 mouth, Vec3 edge, int frame, boolean active, int alpha) {
+        strip(bore, mouth, edge, edge, frame * 32 + .05, active ? 1008.05 : 992.05, 31.9, 15.9, alpha);
     }
 
     static Vec3 right(Vec3 normal) {

@@ -5,6 +5,7 @@ public final class StormIgnition {
     public static final int PAUSE = 8;
     public static final int NORMAL = 10;
     public static final int OVERLOADED = 8;
+    public static final int OUTLET_FRAMES = 8;
 
     private StormIgnition() {}
 
@@ -28,6 +29,17 @@ public final class StormIgnition {
     public static long pulseAge(long press, int overloadAge, boolean active, boolean discharged) {
         if (!active) return press % NORMAL;
         return (discharged ? overloadAge : press) % OVERLOADED;
+    }
+
+    public static int outletFrame(float pulse, boolean active) {
+        int period = active ? OVERLOADED : NORMAL;
+        return (int) (pulse * OUTLET_FRAMES / period) % OUTLET_FRAMES;
+    }
+
+    // The two main arcs are two ticks apart. Keep one complete until its successor
+    // reaches the target, since their tips follow different paths through the air.
+    public static boolean arcVisible(double age, double fraction) {
+        return fraction >= age - 3 && fraction <= .24 + .76 * age;
     }
 
     public static boolean opening(long press, boolean resumed, int overloadAge, boolean discharged) {
