@@ -1,12 +1,12 @@
 # 群龙军械（Draconic Arsenal）
 
-独立的 GWRE × Saint's Dragons 附属模组开发工程。模组 ID 为 `draconic_arsenal`，Gradle 工程名为 `draconic-arsenal`。首个可玩原型为殷雷龙主题的「回霆」。
+独立的 GWRE × Saint's Dragons 附属模组开发工程。模组 ID 为 `draconic_arsenal`，Gradle 工程名为 `draconic-arsenal`。首个可玩原型为殷雷龙主题的「殷雷之息」。
 
 Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 回霆 0.2.25 试玩版
+## 殷雷之息 0.2.25 试玩版
 
 [0.2.25 原声实录](docs/stormcall-0.2.25.mp4) · [雷弹与超载电弧原速对比](docs/stormcall-0225-arcs-ab.mp4) · [同帧对照图](docs/stormcall-0225-arcs.png) · [音源与许可](src/main/resources/META-INF/STORMCALL-AUDIO.md)
 
@@ -28,7 +28,7 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 **超载**　直喷累计命中 4 秒后，只要至少有一枚雷印即可按 GWRE 枪技键（默认 R）。超载持续 6 秒，附近最多三只未标记敌人获得临时印并接入一跳传导，整次脉冲最多影响八只目标。
 
-**弹药**　殷雷息弹是回霆专用弹药。松手后未用余量会保留。创造栏中可在「群龙军械」标签找到回霆和殷雷息弹，生存模式需要先准备弹药。
+**弹药**　殷雷息弹是殷雷之息专用弹药。松手后未用余量会保留。创造栏中可在「群龙军械」标签找到殷雷之息和殷雷息弹，生存模式需要先准备弹药。
 
 ### 数值概览
 
@@ -57,7 +57,7 @@ JDK 17 下离线执行 build prepareRunClient 和 checkStormFlow 已通过。独
 
 [0.2.18 雷牙实机试听](docs/stormcall-0218-live.mp3)　第 1 秒是常态回链，第 3.5、5.9 和 8.3 秒是超载回链。四次咬合都使用内置的雷牙 C2，无需安装试听资源包。
 
-[0.2.17 回霆实机试听](docs/stormcall-0217-live.mp3)　这次试射约第 4.5 秒按下枪技键。短促的电裂声后接一记重雷，随后切换到独立的超载吐息。约第 10.5 秒恢复常态，最后松开右键。超载期间松手重喷不会重复播放起手惊雷。
+[0.2.17 殷雷之息实机试听](docs/stormcall-0217-live.mp3)　这次试射约第 4.5 秒按下枪技键。短促的电裂声后接一记重雷，随后切换到独立的超载吐息。约第 10.5 秒恢复常态，最后松开右键。超载期间松手重喷不会重复播放起手惊雷。
 
 [0.2.16 实机音效对比](docs/stormcall-0216-audio-ab.mp3)
 
@@ -166,7 +166,7 @@ Set-Location Draconic-Arsenal
 
 侧边版的布局参考了 [GWRE 86a208e](https://github.com/Juitar/GunswithoutrosesExpansions/commit/86a208e9349f4f5ec9bf554dbd493b6412580e33) 的 `WeaponHudLayout` 和遗响刃牙的 HUD。GWRE 1.2.9 发布包没有这个布局类，侧边定位和镜像由附属自己处理。
 
-特效对照了腾炎的图集分层、咒魂的短时命中特效、雷霆刻律的电弧路径，以及利维坦和空棘花的异形仪表。回霆的 [竖龙图集](src/main/resources/assets/draconic_arsenal/textures/gui/storm_dragon.png)、[准星反馈](src/main/resources/assets/draconic_arsenal/textures/gui/storm_meter.png) 和 [红雷图集](src/main/resources/assets/draconic_arsenal/textures/effect/storm_current.png) 为本项目单独绘制。渲染沿用 Forge 实体管线，不依赖上游 master 独有的着色器接口。
+特效对照了腾炎的图集分层、咒魂的短时命中特效、雷霆刻律的电弧路径，以及利维坦和空棘花的异形仪表。殷雷之息的 [竖龙图集](src/main/resources/assets/draconic_arsenal/textures/gui/storm_dragon.png)、[准星反馈](src/main/resources/assets/draconic_arsenal/textures/gui/storm_meter.png) 和 [红雷图集](src/main/resources/assets/draconic_arsenal/textures/effect/storm_current.png) 为本项目单独绘制。渲染沿用 Forge 实体管线，不依赖上游 master 独有的着色器接口。
 
 ## 上游来源
 
@@ -285,7 +285,7 @@ Set-Location Draconic-Arsenal
 - `build genIntellijRuns --offline` 执行成功，生成独立 JAR 和 IDEA 运行配置。
 - 首次搭建时（旧名 Guns Connect），`runClient --offline` 成功启动开发客户端；日志确认附属模组加载，游戏纹理与音效初始化完成。
 - 已修复群龙发布包在开发环境中的 Mixin 映射问题，并核对生成的 IDEA 配置包含相应属性。
-- 在本机单人集成服务器验证了回霆的双向回扫、单体上挑、第三印覆盖、打空保留、墙体遮挡及重载试演场。演示目标固定，移动目标和多人专用服务器尚未验证。
+- 在本机单人集成服务器验证了殷雷之息的双向回扫、单体上挑、第三印覆盖、打空保留、墙体遮挡及重载试演场。演示目标固定，移动目标和多人专用服务器尚未验证。
 
 已知上游问题：加载世界数据时，GWRE 1.2.9 内附的两张灾变联动战利品表会引用未安装的灾变物品，以及未注册的 `gwrexpansions:tidal_pistol`，因此日志可能出现两条 loot table 解析错误。该组合下客户端继续运行，群龙配置继续加载；本工程保留上游发布 JAR 原样，尚未修改这些无关联动资源。
 

@@ -1,4 +1,4 @@
-# 回霆 · 试听样带与音效来源
+# 殷雷之息 · 试听样带与音效来源
 
 [试听整段](stormcall-028-audio.mp3)　[声画预演](stormcall-028-preview.mp4)　[11 个单声道 OGG 与本说明](stormcall-028-sounds.zip)
 

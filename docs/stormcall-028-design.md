@@ -1,4 +1,4 @@
-# 回霆 · 群伤与红雷设计预演
+# 殷雷之息 · 群伤与红雷设计预演
 
 [看 13.5 秒声画预演](stormcall-028-preview.mp4)　[听剪辑样带](stormcall-028-audio.mp3)　[音效与授权](stormcall-028-credits.md)
 
