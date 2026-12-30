@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -47,10 +46,6 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
     }
 
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
-    @Override public int getUseDuration(ItemStack stack) { return 72000; }
-    @Override public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
-        return oldStack.getItem() == newStack.getItem();
-    }
     @Override public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return slotChanged || oldStack.getItem() != newStack.getItem();
     }
@@ -74,38 +69,15 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
             if (!world.isClientSide) p.displayClientMessage(Component.translatable("cindermaw.draconic_arsenal.empty"),true);
             return InteractionResultHolder.fail(gun);
         }
-        // There is nothing to charge in an empty chamber. Do not delay that first shot.
-        boolean openClaw = p instanceof ServerPlayer sp ? CinderVolley.current(sp) != null
-                : age(gun, SUN, world.getGameTime()) < CinderFlow.SUN_LIFE;
-        if (heat(gun) < CinderFlow.UNIT || openClaw) {
-            if (p instanceof ServerPlayer sp) fire(sp, gun, 0);
-        } else p.startUsingItem(hand);
+        // Vanilla repeats use() while the mouse is held. Only the gun-skill key may spend heat.
+        if (p instanceof ServerPlayer sp && !CinderTrigger.busy(sp)) fire(sp, gun, 0);
         return InteractionResultHolder.consume(gun);
     }
 
-    @Override public void onUseTick(Level world, LivingEntity user, ItemStack gun, int left) {
-        if (user instanceof ServerPlayer p) {
-            int ticks = getUseDuration(gun) - left;
-            if (CinderFlow.clicks(ticks, heat(gun))) {
-                int tier = CinderFlow.tier(ticks, heat(gun));
-                voice(p, "ignivorus_level" + tier + "_charge", .42f, 1.28f);
-                world.playSound(null,p.blockPosition(),SoundEvents.CROSSBOW_LOADING_MIDDLE,
-                        SoundSource.PLAYERS,.8f,.7f+.23f*tier);
-            }
-        }
-    }
-
-    @Override public void releaseUsing(ItemStack gun, Level world, LivingEntity user, int left) {
-        if (user instanceof ServerPlayer p && p.isAlive() && !p.isSpectator()
-                && p.getMainHandItem() == gun && p.getUseItem() == gun && !p.getCooldowns().isOnCooldown(this)) {
-            fire(p,gun,CinderFlow.tier(getUseDuration(gun)-left,heat(gun)));
-        }
-    }
-
-    private void fire(ServerPlayer p, ItemStack gun, int tier) {
+    void fire(ServerPlayer p, ItemStack gun, int tier) {
         ItemStack shell = ammo(p);
         if (shell.isEmpty() && !p.getAbilities().instabuild) return;
-        if (tier > 0 && CinderVolley.current(p) != null) return;
+        if (tier > 0 && (CinderVolley.current(p) != null || heat(gun) < CinderFlow.cost(tier))) return;
         if (!CinderVolley.launch(p,gun,tier,getInaccuracy(gun,p),getDamageMultiplier(gun,p),getBonusDamage(gun,p))) return;
         if (!p.getAbilities().instabuild) shell.shrink(1);
         if (tier != 0) change(gun,-CinderFlow.cost(tier));
@@ -127,15 +99,26 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
 
     @Override public boolean canUseGunSkill(ServerPlayer p, InteractionHand hand, ItemStack gun) {
         if (hand != InteractionHand.MAIN_HAND || p.getMainHandItem() != gun || !p.isAlive() || p.isSpectator()) return false;
+        // GWRE 1.2.9 checks this on release as well, even when the press collected the final ember.
+        if (CinderTrigger.busy(p)) return true;
         var sun = CinderVolley.current(p);
         if (sun != null) return sun.canClose(gun);
-        return !p.isUsingItem() && heat(gun) < CinderFlow.CAPACITY && pending(gun,p) > 0;
+        return !p.isUsingItem() && (heat(gun) >= CinderFlow.UNIT || pending(gun,p) > 0);
     }
 
     @Override public void useGunSkill(ServerPlayer p, InteractionHand hand, ItemStack gun) {
-        if (!canUseGunSkill(p,hand,gun)) return;
+        if (!canUseGunSkill(p,hand,gun) || CinderTrigger.busy(p)) return;
         var sun = CinderVolley.current(p);
-        if (sun != null) sun.close();
-        else swallow(p,gun);
+        if (sun != null) {
+            sun.close();
+            return;
+        }
+        swallow(p,gun);
+        if (heat(gun) >= CinderFlow.UNIT && (p.getAbilities().instabuild || !ammo(p).isEmpty()))
+            CinderTrigger.press(p,gun);
+    }
+
+    @Override public void releaseGunSkill(ServerPlayer p, InteractionHand hand, ItemStack gun) {
+        if (hand == InteractionHand.MAIN_HAND) CinderTrigger.release(p,gun);
     }
 }

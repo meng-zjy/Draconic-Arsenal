@@ -19,6 +19,11 @@ public final class CinderFlowChecks {
             require(sounds == energy / UNIT, "stop at affordable tier");
         }
         require(tier(4,12)==0 && tier(5,12)==1 && tier(13,12)==2 && tier(23,12)==3, "windups");
+        require(tier(-1,12)==0 && tier(3,8)==0 && tier(4,4)==0, "idle and R taps do not spend heat");
+        require(tier(22,8)==2 && tier(35,8)==2 && tier(35,12)==3, "held R respects stored heat");
+        require(pellets(1)==5 && direct(1)==20 && direct(0)==15, "fang count and damage");
+        require(FAN_LIMIT==3 && fanProgress(1)==0 && fanProgress(4.5)==.5 && fanProgress(7)==1,
+                "rear fragments follow the bite, arriving at the damage tick");
         require(speed(2) * 20 == 51 && speed(0) * 20 == 60, "flight speeds");
         require(direct(3) + COLLAPSE_DAMAGE <= 3 * direct(1), "single-target budget");
         require(direct(2) == 1.9f * direct(1), "primary hit");

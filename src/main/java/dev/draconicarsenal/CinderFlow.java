@@ -4,6 +4,7 @@ package dev.draconicarsenal;
 public final class CinderFlow {
     public static final int UNIT = 4, CAPACITY = 3 * UNIT;
     public static final int SUN_LIFE = 40, EMBER_LIFE = 240, SUN_LIMIT = 8;
+    public static final int FAN_LIMIT = 3, FAN_START = 2, FAN_HIT = 7;
     public static final float COLLAPSE_DAMAGE = 36;
     private static final int[] WINDUP = {0, 5, 13, 23};
     private static final float[] DIRECT = {15, 20, 38, 20};
@@ -18,6 +19,10 @@ public final class CinderFlow {
 
     public static boolean clicks(int held, int stored) {
         return tier(held, stored) > tier(held - 1, stored);
+    }
+
+    public static double fanProgress(double age) {
+        return Math.max(0, Math.min(1, (age - FAN_START) / (FAN_HIT - FAN_START)));
     }
 
     public static int cost(int tier) { return tier * UNIT; }

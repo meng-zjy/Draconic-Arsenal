@@ -66,30 +66,39 @@ final class CinderRenderer extends EntityRenderer<CinderVolley> {
                 double u = (age-j*.17)/6;
                 if (u<0 || u>1) continue;
                 double wave = Math.sin(u*Math.PI);
-                Vec3 spot = dest.scale(1-(1-u)*(1-u)).add(.42*wave*Math.sin(v.getId()*2.4),
-                        wave*(.48+.095*(v.getId()%4)),0);
-                double width = Math.min(.068,eye.distanceTo(spot)*.014);
-                if (j==0) batch.face(spot,width*1.6);
+                Vec3 spot = dest.scale(1-(1-u)*(1-u)).add(v.refund()?0:.42*wave*Math.sin(v.getId()*2.4),
+                        wave*(v.refund()?-.37:.48+.095*(v.getId()%4)),0);
+                double width = Math.min(.068,eye.distanceTo(spot)*(v.refund()?.009:.014));
+                if (j==0) batch.face(spot,width*(v.refund()?1.25:1.6));
                 else batch.dot(spot,width*(.83-.065*j),j<3?HOT:j<6?GOLD:FLAME);
             }
-        } else if (v.impacted()) {
+        } else if (v.impacted() && v.tier() >= 2) {
             if (v.tier()==3) batch.sun(v,partial);
-            else batch.bite(v.contact(),v.impactAge()+partial);
+            else {
+                float elapsed = v.impactAge()+partial;
+                if (elapsed < 6) batch.bite(v.contact(),elapsed);
+                batch.scatter(v,elapsed,partial);
+            }
         } else {
+            if (v.impacted()) batch.fangHit(v.contact(),v.impactAge()+partial);
             Vec3 start = age<4 ? muzzle(v,eye,partial) : Vec3.ZERO;
             if (age<2.2) batch.burst(start,v.velocity(0).normalize(),age,v.tier());
             for (int i=0;i<v.rays();i++) {
                 if (!v.flying(i)) continue;
                 Vec3 vel = v.velocity(i);
+                if (v.tier()==1) {
+                    batch.fang(start,vel,age,i);
+                    continue;
+                }
                 Vec3 center = path(start,vel,age);
-                double size = switch(v.tier()) {case 0 -> .045;case 1 -> .082;case 2 -> .24;default -> .33;};
+                double size = switch(v.tier()) {case 0 -> .035;case 2 -> .24;default -> .33;};
                 for(int k=1;k<=8;k++) {
                     double t=age-k*(v.tier()<2?.035:.081);
                     if (t<0) break;
                     Vec3 spark = path(start,vel,t).add(0,size*.11*Math.sin(k+age*4+i),0);
                     batch.dot(spark,Math.min(size,.055*eye.distanceTo(spark))*(.56-.055*k),k<3?HOT:k<6?GOLD:RED);
                 }
-                size=Math.min(size,eye.distanceTo(center)*.073);
+                size=Math.min(size,eye.distanceTo(center)*(v.tier()==0?.019:.073));
                 if (v.tier()>=2) batch.face(center,size);
                 else batch.dot(center,size,HOT);
             }
@@ -134,6 +143,72 @@ final class CinderRenderer extends EntityRenderer<CinderVolley> {
                 Vec3 end = start.add(forward.scale(.05+(.2+.055*(i%3))*t))
                         .add(side.scale(r*Math.cos(a))).add(up.scale(r*Math.sin(a)));
                 dot(end,.024*strength,i<2?HOT:i<5?GOLD:FLAME);
+            }
+        }
+        // A short fan near the muzzle separates the five teeth. The far end follows each real pellet.
+        Vec3 fangPoint(Vec3 start, Vec3 velocity, double t, int lane) {
+            Vec3 point = path(start,velocity,t);
+            if (t>=2.7) return point;
+            Vec3 dir = velocity.normalize(), side = StormAtlas.right(dir), up = dir.cross(side);
+            double arc = Math.sin(Math.PI*t/2.7);
+            return point.add(up.scale(.23*lane*arc)).add(side.scale(.052*lane*lane*arc));
+        }
+        void fang(Vec3 start,Vec3 velocity,double age,int index) {
+            Vec3 head = fangPoint(start,velocity,age,index-2);
+            double width = Math.min(.095, eye.distanceTo(head)*.017);
+            for (int i=11;i>=1;i--) {
+                double t=age-i*.049;
+                if (t<0) continue;
+                Vec3 point=fangPoint(start,velocity,t,index-2);
+                dot(point,Math.min(width,eye.distanceTo(point)*.017)*(1-.072*i),i<3?HOT:i<6?GOLD:i<9?FLAME:RED);
+            }
+            dot(head,width,FLAME);
+            dot(head.lerp(eye,.008),width*.74,HOT);
+        }
+        void fangHit(Vec3 p, float t) {
+            if (t<0 || t>=6) return;
+            Vec3 face=p.lerp(eye,Math.min(.52,.88/Math.max(.1,eye.distanceTo(p))));
+            Vec3 side=StormAtlas.right(eye.subtract(p));
+            for (int i=-2; i<=2; i++) {
+                double angle = i*.69;
+                Vec3 dir=side.scale(Math.sin(angle)).add(0,Math.cos(angle),0);
+                for (int j=0;j<9;j++) {
+                    double d=.23+.24*t-j*.084;
+                    if (d<.08) break;
+                    Vec3 spark=face.add(dir.scale(d)).add(0,-t*t*.015,0);
+                    dot(spark,(.104-.009*j)*(1-t/6),j<2?HOT:j<5?GOLD:FLAME);
+                }
+            }
+        }
+
+        Vec3 fragment(Vec3 from,Vec3 to,double age,int lane) {
+            double u=CinderFlow.fanProgress(age);
+            double rise=Math.sin(u*Math.PI);
+            Vec3 side=StormAtlas.right(eye.subtract(from));
+            double lateral=to.subtract(from).dot(side);
+            double sign=Math.abs(lateral)<.15 ? (lane%2==0?1:-1) : Math.signum(lateral);
+            return from.lerp(to,u).add(side.scale(sign*rise*.52))
+                    .add(0,rise*(1.35+.28*lane),0);
+        }
+        void scatter(CinderVolley v,float age,float partial) {
+            if (age < CinderFlow.FAN_START) return;
+            Vec3 origin=v.contact();
+            for (int i=0;i<CinderFlow.FAN_LIMIT;i++) {
+                var target=v.fragmentTarget(i);
+                if (target==null) continue;
+                Vec3 to=target.getBoundingBox().getCenter().subtract(v.position())
+                        .add(target.getPosition(partial).subtract(target.position()));
+                if (age>=CinderFlow.FAN_HIT) {
+                    Vec3 point=to.lerp(eye,Math.min(.48,.54/Math.max(.1,to.distanceTo(eye))));
+                    if (age<CinderFlow.FAN_HIT+3) face(point,.46*(1-(age-CinderFlow.FAN_HIT)/3));
+                    continue;
+                }
+                for (int j=12;j>=1;j--) {
+                    double t=age-j*.135;
+                    if (t<CinderFlow.FAN_START) continue;
+                    dot(fragment(origin,to,t,i),.132-j*.009,j<4?HOT:j<7?GOLD:j<10?FLAME:RED);
+                }
+                face(fragment(origin,to,age,i),.24);
             }
         }
         void bite(Vec3 p,float t) {

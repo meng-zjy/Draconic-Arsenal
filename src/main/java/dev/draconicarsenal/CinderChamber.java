@@ -19,6 +19,7 @@ import static dev.draconicarsenal.CinderFlow.*;
 public final class CinderChamber {
     private static final String HEAT = "CinderHeat", EMBERS = "CinderEmbers";
     public static final String OPEN = "CinderFed", SHOT = "CinderShot", CLOSE = "CinderClaw", SUN = "CinderSun";
+    public static final String CHARGE = "CinderCharge";
     private CinderChamber() {}
 
     public static int heat(ItemStack gun) {
@@ -68,7 +69,7 @@ public final class CinderChamber {
             int received = Math.min(CAPACITY - heat(gun), value);
             if (received > 0) {
                 change(gun, received);
-                CinderVolley.pull(player, at);
+                CinderVolley.pull(player, at, true);
             }
             value -= received;
             if (value == 0) return;
@@ -104,7 +105,7 @@ public final class CinderChamber {
             if (!reachable(row, player)) continue;
             int take = Math.min(row.getInt("Value"), CAPACITY - heat(gun));
             change(gun, take);
-            CinderVolley.pull(player, position(row));
+            CinderVolley.pull(player, position(row), false);
             if (take == row.getInt("Value")) list.remove(i--);
             else row.putInt("Value", row.getInt("Value") - take);
         }

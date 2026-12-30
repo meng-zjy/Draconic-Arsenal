@@ -56,7 +56,13 @@ public final class CinderHand implements IClientItemExtensions {
     }
 
     @Override public HumanoidModel.ArmPose getArmPose(LivingEntity e, InteractionHand hand, ItemStack stack) {
-        return hand == InteractionHand.MAIN_HAND && e.getUseItem()==stack ? HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+        return hand == InteractionHand.MAIN_HAND && charging(stack,e.level().getGameTime()) >= 0
+                ? HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+    }
+
+    private static int charging(ItemStack gun, long now) {
+        long elapsed = age(gun,CHARGE,now);
+        return elapsed < 72000 ? (int)elapsed : -1;
     }
 
     @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer p, HumanoidArm arm,
@@ -72,7 +78,8 @@ public final class CinderHand implements IClientItemExtensions {
         float kick = firing<7 ? (1-firing/7)*(1-firing/7) : 0;
         float feed = age(gun,OPEN,now)+partial;
         float tilt = feed<9 ? Mth.sin(feed/9*Mth.PI) : 0;
-        float brace = p.getUseItem()==gun ? Math.min(1,(p.getTicksUsingItem()+partial)/16) : 0;
+        int held = charging(gun,now);
+        float brace = held >= 0 ? Math.min(1,(held+partial)/16) : 0;
         int side = p.getMainArm()==HumanoidArm.LEFT?-1:1;
         float weight = gun.hasTag()?1+.22f*gun.getTag().getInt("CinderTier"):1;
         pose.translate(side*(-.15*tilt-.055*brace),.045*brace+.045*kick+.145*tilt,.07*kick*weight);
@@ -126,7 +133,7 @@ public final class CinderHand implements IClientItemExtensions {
         GuiGraphics g = event.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
         int stored = heat(gun), waiting = pending(gun,p);
-        int tier = p.getUseItem()==gun ? CinderFlow.tier(p.getTicksUsingItem(),stored) : 0;
+        int tier = CinderFlow.tier(charging(gun,now),stored);
         int x = left?12:w-24;
         for (int i=0; i<3; i++) {
             int y = h/2+12-i*15;

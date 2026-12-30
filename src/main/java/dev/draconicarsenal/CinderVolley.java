@@ -43,12 +43,14 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
     private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID,"cindermaw"));
     private static final String ACTIVE = "draconic_arsenal:cinder_active";
-    private static final int RECALL = -1;
+    private static final int RECALL = -1, REFUND = -2;
     private static final double RANGE = 48;
     private static final EntityDataAccessor<Integer> MASK = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> IMPACT = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> END = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.LONG);
+    private static final List<EntityDataAccessor<Integer>> FAN = java.util.stream.IntStream.range(0,FAN_LIMIT)
+            .mapToObj(i -> SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.INT)).toList();
 
     private ServerPlayer shooter;
     private ItemStack gun;
@@ -81,6 +83,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         entityData.define(IMPACT,new Vector3f());
         entityData.define(START,-1L);
         entityData.define(END,-1L);
+        for (var target : FAN) entityData.define(target, -1);
     }
 
     static boolean launch(ServerPlayer p, ItemStack gun, int tier, double spread, double mult, double bonus) {
@@ -101,8 +104,8 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         return true;
     }
 
-    static void pull(ServerPlayer player, Vec3 from) {
-        player.level().addFreshEntity(new CinderVolley(player,from,RECALL));
+    static void pull(ServerPlayer player, Vec3 from, boolean automatic) {
+        player.level().addFreshEntity(new CinderVolley(player,from,automatic ? REFUND : RECALL));
     }
 
     static CinderVolley current(ServerPlayer p) {
@@ -114,7 +117,8 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
     boolean canClose(ItemStack stack) { return stack == gun && impacted() && !collapsed(); }
     public int ownerId() { return ownerId; }
     public int tier() { return tier; }
-    public boolean recall() { return tier == RECALL; }
+    public boolean recall() { return tier == RECALL || tier == REFUND; }
+    public boolean refund() { return tier == REFUND; }
     public int rays() { return velocities.length; }
     public Vec3 velocity(int i) { return velocities[i]; }
     public boolean flying(int i) { return (entityData.get(MASK) & (1 << i)) == 0; }
@@ -124,6 +128,12 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
     public int flightAge() { return (int)(level().getGameTime()-fired); }
     public int impactAge() { return (int)(level().getGameTime()-entityData.get(START)); }
     public int closedAge() { return (int)(level().getGameTime()-entityData.get(END)); }
+    public LivingEntity fragmentTarget(int index) {
+        int id = entityData.get(FAN.get(index));
+        return id >= 0 && level().getEntity(id) instanceof LivingEntity target ? target : null;
+    }
+
+    private boolean allStopped() { return entityData.get(MASK) == (1 << rays()) - 1; }
 
     @Override public void tick() {
         super.tick();
@@ -139,7 +149,14 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         } else if (impacted()) {
             if (tier == 3) {
                 if (impactAge() >= SUN_LIFE) close();
-            } else if (impactAge() >= 7) discard();
+            } else if (tier == 2) {
+                if (impactAge() == FAN_HIT) hitRearTargets();
+                if (impactAge() >= FAN_HIT + 3) discard();
+            } else {
+                // A first impact starts the flash, but every remaining pellet must finish its own sweep.
+                if (!allStopped()) advance();
+                if (allStopped() && impactAge() >= 6) discard();
+            }
         } else advance();
     }
 
@@ -219,13 +236,16 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
                 CinderChamber.collect(shooter,gun,desired-earned,center,auto);
                 earned = desired;
             }
-            if (tier == 2) {
+            if (tier == 1 && !impacted()) {
+                mark(center);
+                level().playSound(null,e.blockPosition(),SoundEvents.TRIDENT_HIT,SoundSource.PLAYERS,.82f,1.42f);
+            } else if (tier == 2) {
                 mark(center);
                 CindermawItem.voice(e,"ignivorus_bite",.9f,1.05f);
                 scatter(e,center);
             }
         }
-        if (mask == (1<<rays())-1 && !impacted()) discard();
+        if (allStopped() && !impacted()) discard();
     }
 
     private void mark(Vec3 center) {
@@ -259,17 +279,32 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
 
     private void scatter(LivingEntity primary, Vec3 from) {
         Vec3 forward = velocity(0).normalize();
-        int remaining = 3;
+        int index = 0;
         for (LivingEntity e : nearby(from,5)) {
             if (e == primary) continue;
             Vec3 to = e.getBoundingBox().getCenter();
             Vec3 ray = to.subtract(from);
             if (ray.lengthSqr()>25 || ray.normalize().dot(forward)<.78
                     || block(from,to).getType()!=HitResult.Type.MISS) continue;
-            if (hurtTarget(e,power*.24f)) {
-                sparks(to,4);
-                if (--remaining==0) break;
+            entityData.set(FAN.get(index++),e.getId());
+            if (index == FAN_LIMIT) break;
+        }
+    }
+
+    private void hitRearTargets() {
+        Vec3 from = position().add(contact());
+        for (int i = 0; i < FAN_LIMIT; i++) {
+            LivingEntity target = fragmentTarget(i);
+            if (target == null) continue;
+            Vec3 to = target.getBoundingBox().getCenter();
+            // Keep the original target through ordinary movement. Never acquire a new one through a wall.
+            if (to.distanceToSqr(from) > 49 || block(from,to).getType()!=HitResult.Type.MISS
+                    || !hurtTarget(target,power*.24f)) {
+                entityData.set(FAN.get(i),-1);
+                continue;
             }
+            sparks(to,7);
+            level().playSound(null,target.blockPosition(),SoundEvents.BLAZE_HURT,SoundSource.PLAYERS,.35f,1.55f);
         }
     }
 
