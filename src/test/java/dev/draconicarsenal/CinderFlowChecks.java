@@ -25,7 +25,7 @@ public final class CinderFlowChecks {
         require(FAN_LIMIT==3 && fanProgress(1)==0 && fanProgress(4.5)==.5 && fanProgress(7)==1,
                 "rear fragments follow the bite, arriving at the damage tick");
         require(speed(2) * 20 == 51 && speed(0) * 20 == 60, "flight speeds");
-        require(direct(3) + COLLAPSE_DAMAGE <= 3 * direct(1), "single-target budget");
+        require(direct(3) + collapseDamage(SUN_LIFE) == 3 * direct(1), "single-target budget");
         require(direct(2) == 1.9f * direct(1), "primary hit");
         require(reward(2,true,false,false,false)==2 && reward(2,false,true,true,true)==0, "refund");
         require(reward(1,true,true,true,true)==0 && reward(3,true,true,true,true)==0, "no loop");
@@ -38,6 +38,13 @@ public final class CinderFlowChecks {
             }
             require(shots == 6 - mode, "cold / burning / hot");
         }
-        require(radius(0)==2 && radius(20)==4 && radius(80)==6, "bounded sun");
+        require(SUN_LIFE==70 && SUN_GROWTH==60 && SUN_LIMIT==8, "half second at full power");
+        require(radius(0)==2 && radius(30)==5 && radius(60)==8 && radius(80)==8, "bounded sun");
+        require(collapseDamage(0)==28 && collapseDamage(30)==34 && collapseDamage(60)==40,
+                "early, mid and late claw damage");
+        for (int t=1;t<=SUN_LIFE;t++) {
+            require(radius(t)>=radius(t-1) && collapseDamage(t)>=collapseDamage(t-1), "monotonic growth");
+            require(Math.abs(collapseDamage(t)-(24+2*radius(t))) < .00001, "damage matches displayed radius");
+        }
     }
 }

@@ -62,6 +62,10 @@ final class CinderRenderer extends EntityRenderer<CinderVolley> {
         float age = Math.max(0,v.flightAge()-1+partial);
         if (v.recall()) {
             Vec3 dest = muzzle(v,eye,partial);
+            if (v.harvesting()) {
+                batch.collect(dest,age);
+                return;
+            }
             for (int j=0;j<10;j++) {
                 double u = (age-j*.17)/6;
                 if (u<0 || u>1) continue;
@@ -229,29 +233,150 @@ final class CinderRenderer extends EntityRenderer<CinderVolley> {
             }
             if(t>=4)face(front,.32/(t-3));
         }
-        void sun(CinderVolley v,float partial) {
-            Vec3 p=v.contact();
-            double age=v.impactAge()+partial;
-            double collapse=v.collapsed()?Math.min(1,(v.closedAge()+partial)/5):0;
-            double r=CinderFlow.radius(age)* (1-collapse*collapse);
-            double lift=(1.72+.14*Math.sin(age*.4))*Math.min(1,age/5)*(1-collapse);
-            Vec3 heart=p.add(0,lift+.44,0);
-            face(heart, .35+age*.004+collapse*.2);
-            for(int i=0;i<32;i++) {
-                double angle=i*Math.PI/16;
-                Vec3 a=p.add(Math.cos(angle)*r,0,Math.sin(angle)*r);
-                Vec3 b=p.add(Math.cos(angle+.17)*r,0,Math.sin(angle+.17)*r);
-                Vec3 axis=a.subtract(p).normalize().scale(.05);
-                quad(a.subtract(axis),a.add(axis),b.add(axis),b.subtract(axis),i%4==0?HOT:FLAME);
-                if (i%2==0) {
-                    double h=.2+.09*Math.sin(age*.75+i*3);
-                    Vec3 tip=a.add(0,h,0).lerp(heart,collapse*.7);
-                    streak(a,tip,.043,FLAME);
-                    dot(tip,.05,GOLD);
+        void collect(Vec3 dest,float age) {
+            // A short hooked stream below the reticle, with two embers following the main one.
+            Vec3 across = StormAtlas.right(eye.normalize());
+            for (int i=0;i<3;i++) {
+                for (int j=8;j>=0;j--) {
+                    double u=(age-i*.87-j*.119)/7;
+                    if (u<0 || u>1) continue;
+                    double curve=Math.sin(u*Math.PI);
+                    Vec3 p=dest.scale(1-Math.pow(1-u,1.8))
+                            .add(across.scale(curve*(i-1)*.34)).add(0,-curve*(.68-i*.09),0);
+                    double size=Math.min(.117,p.distanceTo(eye)*.018)*(1-.18*i);
+                    if (j==0) face(p,size*1.5);
+                    else dot(p,size*(.93-j*.083),j<3?HOT:j<6?GOLD:FLAME);
                 }
-                if(i%4==0) {
-                    double u=(age*.036+i*.043)%1;
-                    dot(a.lerp(heart,u).add(0,Math.sin(u*Math.PI)*.45,0),.045,GOLD);
+            }
+        }
+
+        boolean detailed(Vec3 position) {
+            return eye.distanceToSqr(position)<32*32
+                    && Minecraft.getInstance().options.particles().get()==net.minecraft.client.ParticleStatus.ALL;
+        }
+
+        void sun(CinderVolley v,float partial) {
+            Vec3 base=v.contact();
+            double age=Math.max(0,v.impactAge()+partial);
+            double closed=v.collapsed()?Math.max(0,v.closedAge()+partial):0;
+            double held=Math.max(0,age-closed);
+            double power=CinderFlow.growth(held);
+            double range=CinderFlow.radius(held);
+            double fold=Math.min(1,closed/5);
+            double r=range*(1-fold*fold);
+            Vec3 axis=v.velocity(0).multiply(1,0,1).normalize();
+            if (axis.lengthSqr()<.01) axis=new Vec3(0,0,1);
+            Vec3 side=axis.cross(UP);
+            double rise=Math.min(1,age/6);
+            Vec3 core=base.add(0,.45+(1.64+.85*power+.09*Math.sin(age*.45))*rise*(1-fold),0);
+            boolean full=power>=1;
+            if (fold<1) {
+                boolean detail=detailed(base);
+                perimeter(base,core,r,age,full,detail);
+                for (int s=-1;s<=1;s+=2) {
+                    for (int claw=-1;claw<=1;claw++) {
+                        double angle=claw*.54;
+                        Vec3 radial=side.scale(s*Math.cos(angle)).add(axis.scale(Math.sin(angle)));
+                        talon(base.add(radial.scale(r)),radial,axis,claw,age,power,fold,full,detail);
+                    }
+                }
+                double size=(.41+.32*power)*(1+.08*Math.sin(age*.36))+.12*fold;
+                face(core,size);
+                Vec3 across=StormAtlas.right(eye.subtract(core));
+                // Two broken, counterposed curls leave the core visible through the gaps.
+                for(int i=0;i<30;i++) {
+                    if(i%15>9) continue;
+                    double a=age*.109+i*Math.PI/15;
+                    Vec3 p=core.add(across.scale(Math.cos(a)*size*1.25)).add(0,Math.sin(a)*size*1.25,0);
+                    dot(p,size*(.052+.009*(i%15)),i%15<3?RED:i%15<7?FLAME:full?HOT:GOLD);
+                }
+            }
+            if (closed>0) detonate(base,range,closed,side,axis);
+        }
+
+        void perimeter(Vec3 base,Vec3 core,double r,double age,boolean full,boolean detail) {
+            for (int i=0;i<64;i++) {
+                double a=i*Math.PI/32;
+                Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
+                Vec3 root=base.add(radial.scale(r));
+                Vec3 next=base.add(Math.cos(a+.093)*r,0,Math.sin(a+.093)*r);
+                int phase=(i+(int)(age*.7))%8;
+                Vec3 step=radial.scale(phase<2?.057:.035);
+                quad(root.subtract(step),root.add(step),next.add(step),next.subtract(step),
+                        phase<2?(full?HOT:GOLD):phase==5?RED:FLAME);
+                if (i%(detail?2:4)==0) {
+                    double wave=.5+.5*Math.sin(age*.65+i*5.1);
+                    double h=(.12+.27*wave)*(full?1.35:1);
+                    Vec3 drift=new Vec3(-radial.z,0,radial.x);
+                    // Low flickering tongues with a hot root, a bent tip and a broken ember.
+                    for (int j=0;j<5;j++) {
+                        double q=j*.25;
+                        Vec3 pixel=root.add(0,h*q,0).add(drift.scale(.17*q*q-.067*q))
+                                .subtract(radial.scale(q*q*.078));
+                        dot(pixel,.088-.012*j,j==0&&full?HOT:j<2?GOLD:j==4?RED:FLAME);
+                    }
+                    if (wave>.75) dot(root.add(drift.scale(.18)).add(0,h+.10,0),.031,GOLD);
+                    if (!detail || i%4!=0) continue;
+                    double u=(age*.032+i*.071)%1;
+                    dot(root.lerp(core,u).add(0,Math.sin(u*Math.PI)*.62,0),.052,u>.65?GOLD:FLAME);
+                }
+            }
+        }
+
+        void talon(Vec3 root,Vec3 radial,Vec3 axis,int claw,double age,double power,double fold,boolean full,boolean detail) {
+            double length=(1.16+2.06*power)*(claw==0?1.25:.82)*Math.min(1,age/5);
+            length*=1+.035*Math.sin(age*.58+claw);
+            double width=(.15+.096*power)*(claw==0?1:.8);
+            // Sample more densely towards the curved point, where the claw narrows.
+            int segments=detail?28:16;
+            Vec3 previous=null;
+            for(int j=0;j<=segments;j++) {
+                double f=j/(double)segments;
+                double u=f*(1.64-.64*f);
+                double sweep=.39*u-.77*u*u-fold*u*.77;
+                Vec3 p=root.add(radial.scale(length*sweep)).add(0,length*u*(1-.41*fold),0);
+                double w=width*(1-.78*u);
+                if (previous!=null && (!detail || fold>.25)) streak(previous,p,w*.9,u<.55?RED:FLAME);
+                previous=p;
+                dot(p,w*1.22,u<.75?RED:FLAME);
+                dot(p.subtract(radial.scale(w*.76)).add(0,w*.41,0),w*.89,u<.56?FLAME:GOLD);
+                if (detail && u>.2) {
+                    double flare=.55+.17*Math.sin(age*.67-j*.75);
+                    dot(p.subtract(radial.scale(w*1.54)).add(0,w*.65,0),w*flare,full||u>.78?HOT:GOLD);
+                    if (j%5==0 && u<.81) dot(p.add(radial.scale(w*1.34)),w*.42,GOLD);
+                }
+            }
+            if (!detail) return;
+            for(int i=0;i<8;i++) {
+                double u=(age*.048+i*.22+claw*.18+1)%1;
+                Vec3 p=root.add(radial.scale(-.24-u*u*.55)).add(axis.scale(.25*Math.sin(7*i+age*.4)))
+                        .add(0,length*u*1.25,0);
+                dot(p,.067*(1-u*.6),i%2==0?GOLD:FLAME);
+            }
+        }
+
+        void detonate(Vec3 base,double range,double t,Vec3 side,Vec3 axis) {
+            double u=Math.min(1,t/CinderFlow.SUN_BURST);
+            double span=Math.min(1,.4+range*.1);
+            Vec3 center=base.add(0,.58,0);
+            if (t<6) face(center,(.57+Math.sin(t*Math.PI/6)*.81)*span);
+            boolean detail=detailed(base);
+            for (int i=0;i<24;i+=detail?1:2) {
+                double angle=i*Math.PI/12;
+                Vec3 dir=side.scale(Math.cos(angle)).add(axis.scale(Math.sin(angle)));
+                if (detail && t<7) {
+                    double sweep=range*.88*Math.sqrt(u);
+                    Vec3 point=base.add(dir.scale(sweep)).add(0,.1+.18*Math.sin(i+u*12),0);
+                    dot(point,(1-u)*.24,i%3==0?HOT:GOLD);
+                    dot(point.subtract(dir.scale(.21)),(1-u)*.16,FLAME);
+                }
+                for (int j=0;j<5;j++) {
+                    double q=u-j*.038;
+                    if (q<=0) continue;
+                    double dist=range*.65*q*(i%3==0?1:.73);
+                    double lift=(1.1+i%5*.48)*Math.sin(q*Math.PI);
+                    Vec3 p=base.add(dir.scale(dist)).add(0,.17+lift,0);
+                    dot(p,(.17-.021*j)*(1-u*u)*span,j>2?RED:i%3==0?HOT:j==0?GOLD:FLAME);
                 }
             }
         }

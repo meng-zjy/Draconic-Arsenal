@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -65,10 +66,28 @@ public final class CinderHand implements IClientItemExtensions {
         return elapsed < 72000 ? (int)elapsed : -1;
     }
 
+    // Held use repeats every four ticks. During R, even a no-op CONSUME would reset
+    // ItemInHandRenderer.mainHandHeight. Leave the physical key down for automatic resumption.
+    @SubscribeEvent public static void whileCharging(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) return;
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || !p.getMainHandItem().is(DraconicArsenal.CINDERMAW.get())) return;
+        if (charging(p.getMainHandItem(),p.level().getGameTime()) < 0) return;
+        event.setSwingHand(false);
+        event.setCanceled(true);
+    }
+
     @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer p, HumanoidArm arm,
                                                       ItemStack gun, float partial, float equip, float swing) {
         if (arm != p.getMainArm()) return false;
         brace(pose, p, gun, partial);
+        long now = p.level().getGameTime();
+        if (charging(gun,now) >= 0 || age(gun,OPEN,now)<9 || age(gun,SHOT,now)<7
+                || (Minecraft.getInstance().options.keyUse.isDown() && swing == 0)) {
+            // Use the same anchor as muzzle(). Only our shot / feed / brace moves the barrel.
+            pose.translate(arm == HumanoidArm.LEFT ? -.56 : .56, -.52, -.72);
+            return true;
+        }
         return false;
     }
 
@@ -79,7 +98,8 @@ public final class CinderHand implements IClientItemExtensions {
         float feed = age(gun,OPEN,now)+partial;
         float tilt = feed<9 ? Mth.sin(feed/9*Mth.PI) : 0;
         int held = charging(gun,now);
-        float brace = held >= 0 ? Math.min(1,(held+partial)/16) : 0;
+        float brace = held >= 0 ? Math.min(1,(held+partial)/14) : 0;
+        brace = brace*brace*(3-2*brace);
         int side = p.getMainArm()==HumanoidArm.LEFT?-1:1;
         float weight = gun.hasTag()?1+.22f*gun.getTag().getInt("CinderTier"):1;
         pose.translate(side*(-.15*tilt-.055*brace),.045*brace+.045*kick+.145*tilt,.07*kick*weight);
@@ -135,6 +155,8 @@ public final class CinderHand implements IClientItemExtensions {
         int stored = heat(gun), waiting = pending(gun,p);
         int tier = CinderFlow.tier(charging(gun,now),stored);
         int x = left?12:w-24;
+        long arrival = age(gun,HARVEST,now);
+        int previous = arrival<14 ? gun.getTag().getInt(HARVEST_FROM) : stored;
         for (int i=0; i<3; i++) {
             int y = h/2+12-i*15;
             int filled = Mth.clamp(stored-4*i,0,4);
@@ -145,6 +167,16 @@ public final class CinderHand implements IClientItemExtensions {
             g.fill(x+1,y-2,x+9,y+12,0xff493036);
             g.fill(x+2,y+9-2*filled,x+8,y+9,0xffed5819);
             if (filled>0) g.fill(x+3,y+10-2*filled,x+6,y+9,filled==4?0xffffdb6a:0xffff9828);
+            // Flash only the chambers that actually received heat, as the stream reaches the bore.
+            if (arrival>=6 && arrival<14 && previous<(i+1)*CinderFlow.UNIT && stored>i*CinderFlow.UNIT) {
+                int bright=arrival<10?0xfffff2a6:0xffff942d;
+                g.fill(x-1,y-1,x+11,y+1,bright);
+                g.fill(x-1,y+10,x+11,y+12,bright);
+                g.fill(x+2,y+9-2*filled,x+8,y+9,bright);
+                int spark = (int)(arrival-6);
+                int u = left?x+14+spark:x-7-spark;
+                g.fill(u,y+6-spark,u+3,y+9-spark,bright);
+            }
             if (ready>0) {
                 int ember = left?x+13:x-5;
                 g.fill(ember,y+9-2*ready,ember+2,y+9,now%8<4?0xfffc8531:0xffffce64);

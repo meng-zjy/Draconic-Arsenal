@@ -3,9 +3,9 @@ package dev.draconicarsenal;
 /** Pure rules shared by the release handler, the hand pose and the combat checks. */
 public final class CinderFlow {
     public static final int UNIT = 4, CAPACITY = 3 * UNIT;
-    public static final int SUN_LIFE = 40, EMBER_LIFE = 240, SUN_LIMIT = 8;
+    public static final int SUN_GROWTH = 60, SUN_LIFE = SUN_GROWTH + 10, SUN_LIMIT = 8;
+    public static final int SUN_BURST = 10, EMBER_LIFE = 240;
     public static final int FAN_LIMIT = 3, FAN_START = 2, FAN_HIT = 7;
-    public static final float COLLAPSE_DAMAGE = 36;
     private static final int[] WINDUP = {0, 5, 13, 23};
     private static final float[] DIRECT = {15, 20, 38, 20};
 
@@ -40,7 +40,7 @@ public final class CinderFlow {
 
     public static int clamp(int heat) { return Math.max(0, Math.min(CAPACITY, heat)); }
 
-    public static double radius(double ticks) {
-        return 2 + 4 * Math.min(1, Math.max(0, ticks / SUN_LIFE));
-    }
+    public static double growth(double ticks) { return Math.min(1, Math.max(0, ticks / SUN_GROWTH)); }
+    public static double radius(double ticks) { return 2 + 6 * growth(ticks); }
+    public static float collapseDamage(double ticks) { return (float)(28 + 12 * growth(ticks)); }
 }

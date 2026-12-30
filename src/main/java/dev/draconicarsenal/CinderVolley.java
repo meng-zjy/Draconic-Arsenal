@@ -1,5 +1,6 @@
 package dev.draconicarsenal;
 
+import dev.draconicarsenal.CinderChamber.Intake;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -43,7 +44,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
     private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID,"cindermaw"));
     private static final String ACTIVE = "draconic_arsenal:cinder_active";
-    private static final int RECALL = -1, REFUND = -2;
+    private static final int RECALL = -1, REFUND = -2, HARVEST = -3;
     private static final double RANGE = 48;
     private static final EntityDataAccessor<Integer> MASK = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> IMPACT = SynchedEntityData.defineId(CinderVolley.class, EntityDataSerializers.VECTOR3);
@@ -104,8 +105,13 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         return true;
     }
 
-    static void pull(ServerPlayer player, Vec3 from, boolean automatic) {
-        player.level().addFreshEntity(new CinderVolley(player,from,automatic ? REFUND : RECALL));
+    static void pull(ServerPlayer player, Vec3 from, Intake intake) {
+        int type = switch (intake) {
+            case MANUAL -> RECALL;
+            case REFUND -> REFUND;
+            case HARVEST -> HARVEST;
+        };
+        player.level().addFreshEntity(new CinderVolley(player,from,type));
     }
 
     static CinderVolley current(ServerPlayer p) {
@@ -117,7 +123,8 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
     boolean canClose(ItemStack stack) { return stack == gun && impacted() && !collapsed(); }
     public int ownerId() { return ownerId; }
     public int tier() { return tier; }
-    public boolean recall() { return tier == RECALL || tier == REFUND; }
+    public boolean recall() { return tier < 0; }
+    public boolean harvesting() { return tier == HARVEST; }
     public boolean refund() { return tier == REFUND; }
     public int rays() { return velocities.length; }
     public Vec3 velocity(int i) { return velocities[i]; }
@@ -139,15 +146,19 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         super.tick();
         if (level().isClientSide) return;
         if (shooter == null || !shooter.isAlive() || shooter.isRemoved() || shooter.level() != level()
-                || shooter.isSpectator() || tickCount > 80) { discard(); return; }
+                || shooter.isSpectator() || tickCount > 24 + SUN_LIFE + SUN_BURST) { discard(); return; }
         if (recall()) {
-            if (flightAge() >= 8) discard();
+            if (harvesting() && flightAge() == 7)
+                shooter.playNotifySound(SoundEvents.IRON_GOLEM_REPAIR,SoundSource.PLAYERS,.42f,1.65f);
+            if (flightAge() >= (harvesting()?11:8)) discard();
             return;
         }
         if (collapsed()) {
-            if (closedAge() >= 7) discard();
+            if (closedAge() >= SUN_BURST) discard();
         } else if (impacted()) {
             if (tier == 3) {
+                if (impactAge() == SUN_GROWTH)
+                    shooter.playNotifySound(SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.PLAYERS,.6f,1.22f);
                 if (impactAge() >= SUN_LIFE) close();
             } else if (tier == 2) {
                 if (impactAge() == FAN_HIT) hitRearTargets();
@@ -232,8 +243,9 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
             if (tier == 0) ignited.add(e.getId());
             if (desired > earned && !gun.isEmpty() && shooter.getInventory().items.contains(gun)) {
                 var sun = current(shooter);
-                boolean auto = tier == 2 || (sun != null && sun.canClose(gun));
-                CinderChamber.collect(shooter,gun,desired-earned,center,auto);
+                boolean harvest = tier == 0 && sun != null && sun.canClose(gun);
+                Intake intake = harvest ? Intake.HARVEST : tier == 2 ? Intake.REFUND : Intake.MANUAL;
+                CinderChamber.collect(shooter,gun,desired-earned,center,intake);
                 earned = desired;
             }
             if (tier == 1 && !impacted()) {
@@ -318,6 +330,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         }
         Vec3 base = position().add(contact()), origin = base.add(0,.6,0);
         double range = radius(impactAge());
+        float damage = power * collapseDamage(impactAge()) / direct(3);
         int left = SUN_LIMIT;
         for (LivingEntity e : nearby(origin,range+2)) {
             AABB box = e.getBoundingBox();
@@ -326,7 +339,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
             if (dx*dx+dz*dz > range*range || box.maxY < base.y-1 || box.minY > base.y+3) continue;
             Vec3 to = box.getCenter();
             if (block(origin,to).getType()!=HitResult.Type.MISS) continue;
-            if (hurtTarget(e,power*COLLAPSE_DAMAGE/direct(3))) {
+            if (hurtTarget(e,damage)) {
                 sparks(to,6);
                 if (--left==0) break;
             }

@@ -6,9 +6,11 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 焰颚 0.3.1 试玩版
+## 焰颚 0.3.2 试玩版
 
-[第一人称原速实录](docs/cindermaw-0.3.1.mp4) · [普攻、一焰和二焰慢放](docs/cindermaw-031-slow.mp4) · [实机特写](docs/cindermaw-031-live.png) · [旧版实录](docs/cindermaw-0.3.0.mp4)
+[三焰实录 · 自动与提前合爪](docs/cindermaw-0.3.2.mp4) · [右键和 R 同按慢放，左旧右新](docs/cindermaw-032-trigger-ab.mp4) · [四阶段实机截图](docs/cindermaw-032-live.png)
+
+[0.3.1 原速实录](docs/cindermaw-0.3.1.mp4) · [普攻、一焰和二焰慢放](docs/cindermaw-031-slow.mp4) · [实机特写](docs/cindermaw-031-live.png) · [旧版实录](docs/cindermaw-0.3.0.mp4)
 
 在创造栏的「群龙军械」或「战斗」里取出**焰颚**和**噬焰霰弹**。主手持枪，**按住右键连续普攻**。即使三格全满，松开右键也不会花焰。每枪消耗一枚霰弹。
 
@@ -21,15 +23,19 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 | 普攻 | 点按或按住右键 | 五颗合计 15 | 命中留火 |
 | 一焰 · 快射 | 按住 R 约 0.25 秒 | 五颗合计 20 | 五枚火牙扇开，命中炸出短焰 |
 | 二焰 · 噬心 | 按住 R 约 0.65 秒 | 首目标 38 | 弹芯慢 15%，命中返半格，碎焰飞向后方最多三只，各造成 9.12 伤害 |
-| 三焰 · 熔日 | 按住 R 约 1.15 秒 | 直击 20，合爪 36 | 火圈从半径 2 格扩至 6 格，按 R 提前合爪，或等 2 秒自动合爪 |
+| 三焰 · 熔日 | 按住 R 约 1.15 秒 | 直击 20，合爪 28 至 40 | 火圈在 3 秒内从半径 2 格扩至 8 格。按 R 提前合爪，3.5 秒自动收 |
 
-二焰单体也能吃满首目标伤害。命中后，返还的半焰从下方回到枪口，碎焰从上方分向后排，约 0.35 秒后到达。只选择首目标身后 5 格内扇区里的敌人，途中躲进掩体可以避开伤害。三焰的火圈固定在落点，合爪时按圈内目标的位置结算，最多命中八只。张爪期间还能开普通枪，命中自动收火。表中数值不含护甲、附魔和持续燃烧。
+二焰单体也能吃满首目标伤害。命中后，返还的半焰从下方回到枪口，碎焰从上方分向后排，约 0.35 秒后到达。只选择首目标身后 5 格内扇区里的敌人，途中躲进掩体可以避开伤害。表中数值不含护甲、附魔和持续燃烧。
+
+**三焰的时机**　命中后熔日悬在落点上方。两侧各三道焰爪向外展开，合爪按当时的范围与威力结算，最多命中八只。1.5 秒时半径为 5 格，合爪伤害为 34。3 秒时有满蓄提示音，之后 0.5 秒内都能打出最高伤害。单体直击加满蓄合爪合计 60，与三次一焰全中相同。
+
+**自动收火**　张爪期间继续按住右键，普攻有效命中会自动补充焰能。碎焰从目标沿准星下方飞回枪口，侧边相应弹膛闪亮并响起入膛声。焰能在命中时到账。蓄力期间握稳枪身，右键不会重复触发收枪动作。
 
 **焰能**　普通枪每次有效命中留半格，命中已燃烧的敌人、击杀或开枪时 4 格内有火焰、岩浆、点燃的营火，额外留四分之一格。每枪只加一次。余焰最多存三格，保留 12 秒，可在同维度 56 格内收取。
 
 **合成**　获得噬焰龙牙齿解锁枪配方。工作台上排放牙齿、噬焰龙心脏、牙齿，中排放烈焰粉、GWRE 下界合金霰弹枪、烈焰粉，下排中间放铜锭。获得噬焰龙翼膜解锁弹药配方，翼膜、火药、烈焰粉、铜锭各一份，无序合成 64 枚。
 
-**制作与验证**　枪身和束箍的造型参考了 [Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun) 和 [Steampunk Quad Shotgun](https://opengameart.org/content/steampunk-quad-shotgun)。弹芯断尾和火焰展开节奏参考了 [Fireball Spritesheet](https://opengameart.org/content/fireball-spritesheet) 和 [Fire Spell Explosion](https://opengameart.org/content/fire-spell-explosion)。本项目手绘贴图，音效暂时调用群龙的噬焰龙和原版声音事件。
+**制作与验证**　枪身和束箍的造型参考了 [Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun) 和 [Steampunk Quad Shotgun](https://opengameart.org/content/steampunk-quad-shotgun)。弹芯断尾和火焰展开节奏参考了 [Fireball Spritesheet](https://opengameart.org/content/fireball-spritesheet) 和 [Fire Spell Explosion](https://opengameart.org/content/fire-spell-explosion)。熔日两侧的卷焰和火核分层参考了 [Fire Wrath](https://opengameart.org/content/fire-wrath-magic-effect)。本项目手绘贴图，音效暂时调用群龙的噬焰龙和原版声音事件。
 
 构建时运行 `checkCinderFlow` 和 `checkStormFlow`。独立 Forge 测试服已验证空弹、切枪、打空、石墙、重复收火、二焰返还、按合爪瞬间位置结算、自动合爪及八只上限。实录用生存模式和高血量训练目标，尚未实测多人服压力和不同 Boss 的数值平衡。
 
@@ -179,7 +185,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.3.1.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.3.2.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

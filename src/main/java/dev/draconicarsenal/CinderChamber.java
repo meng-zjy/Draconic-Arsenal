@@ -20,6 +20,7 @@ public final class CinderChamber {
     private static final String HEAT = "CinderHeat", EMBERS = "CinderEmbers";
     public static final String OPEN = "CinderFed", SHOT = "CinderShot", CLOSE = "CinderClaw", SUN = "CinderSun";
     public static final String CHARGE = "CinderCharge";
+    public static final String HARVEST = "CinderHarvest", HARVEST_FROM = "CinderHarvestFrom";
     private CinderChamber() {}
 
     public static int heat(ItemStack gun) {
@@ -63,13 +64,19 @@ public final class CinderChamber {
         return clamp(count);
     }
 
-    static void collect(ServerPlayer player, ItemStack gun, int value, Vec3 at, boolean instant) {
+    enum Intake { MANUAL, REFUND, HARVEST }
+
+    static void collect(ServerPlayer player, ItemStack gun, int value, Vec3 at, Intake intake) {
         if (value <= 0 || gun.isEmpty()) return;
-        if (instant) {
+        if (intake != Intake.MANUAL) {
             int received = Math.min(CAPACITY - heat(gun), value);
             if (received > 0) {
+                if (intake == Intake.HARVEST) {
+                    gun.getOrCreateTag().putLong(HARVEST,player.level().getGameTime());
+                    gun.getOrCreateTag().putInt(HARVEST_FROM,heat(gun));
+                }
                 change(gun, received);
-                CinderVolley.pull(player, at, true);
+                CinderVolley.pull(player, at, intake);
             }
             value -= received;
             if (value == 0) return;
@@ -105,7 +112,7 @@ public final class CinderChamber {
             if (!reachable(row, player)) continue;
             int take = Math.min(row.getInt("Value"), CAPACITY - heat(gun));
             change(gun, take);
-            CinderVolley.pull(player, position(row), false);
+            CinderVolley.pull(player, position(row), Intake.MANUAL);
             if (take == row.getInt("Value")) list.remove(i--);
             else row.putInt("Value", row.getInt("Value") - take);
         }
