@@ -327,6 +327,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
         if (!gun.isEmpty()) {
             gun.removeTagKey(CinderChamber.SUN);
             gun.getOrCreateTag().putLong(CinderChamber.CLOSE,now);
+            gun.getOrCreateTag().putInt(CinderChamber.HELD,impactAge());
         }
         Vec3 base = position().add(contact()), origin = base.add(0,.6,0);
         double range = radius(impactAge());

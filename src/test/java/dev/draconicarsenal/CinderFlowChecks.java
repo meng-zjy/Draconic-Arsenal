@@ -17,32 +17,64 @@ public final class CinderFlowChecks {
                 if ((image.getRGB(u, v) >>> 24) != 0) return;
             }
         }
-        throw new AssertionError("Empty heartlock frame at " + x + ", " + y);
+        throw new AssertionError("Empty atlas frame at " + x + ", " + y);
+    }
+
+    private static BufferedImage atlas(String path) throws IOException {
+        try (var input = CinderFlowChecks.class.getResourceAsStream(
+                "/assets/draconic_arsenal/textures/" + path + ".png")) {
+            require(input != null, "Missing texture " + path);
+            var atlas = ImageIO.read(input);
+            require(atlas.getWidth() == 1024 && atlas.getHeight() == 1024, "Atlas dimensions " + path);
+            return atlas;
+        }
+    }
+
+    private static void checkEruption() throws IOException {
+        // Both hands use the same 82-pixel region with opposite sampling directions.
+        var hand = atlas("gui/cinder_grasp");
+        for (int i=0; i<100; i++) requireFrame(hand, i%10*100+9, i/10*100, 82, 98);
+        var effects = atlas("effect/cinder_eruption");
+        requireFrame(effects,8,8,1,1);
+        for (int i=0; i<16; i++) requireFrame(effects,i*32,32,32,48);
+        for (int i=0; i<8; i++) {
+            for (int y=96; y<=352; y+=128) requireFrame(effects,i*128,y,128,128);
+            requireFrame(effects,i*96,480,96,96);
+            for (int y=576; y<656; y+=16) requireFrame(effects,i*16,y,16,16);
+        }
+        require(fallClock(61,-1)<0 && fallClock(62,-1)==0, "automatic windup");
+        require(fallClock(70,0)==DROP && fallClock(70,1)==DROP+1, "impact at automatic close");
+        for (int held=0; held<=SUN_LIFE; held++) {
+            double clock=fallClock(held,0);
+            require(clock==Math.max(0,fallClock(held,-1)), "no rewind on early close");
+            for (int i=1; i<=16; i++) {
+                double next=fallClock(held,i/4.0);
+                require(next>clock, "continuous follow-through");
+                clock=next;
+            }
+            require(clock>=DROP, "manual follow-through at most four ticks");
+        }
     }
 
     private static void checkHeartlock() throws IOException {
-        try (var input = CinderFlowChecks.class.getResourceAsStream(
-                "/assets/draconic_arsenal/textures/gui/cinder_heartlock.png")) {
-            require(input != null, "Missing heartlock texture");
-            var atlas = ImageIO.read(input);
-            require(atlas.getWidth() == 1024 && atlas.getHeight() == 1024, "Heartlock atlas dimensions");
-            for (int i = 0; i < 128; i++) requireFrame(atlas, i % 16 * 64, i / 16 * 64, 64, 64);
-            int shell = 0;
-            for (int stage = 0; stage <= 3; stage++) {
-                for (int stored = cost(stage); stored <= CAPACITY; stored++) {
-                    for (int f = 0; f < 6; f++, shell++) {
-                        requireFrame(atlas, shell % 16 * 64, 512 + shell / 16 * 40, 64, 40);
-                    }
+        var atlas = atlas("gui/cinder_heartlock");
+        for (int i = 0; i < 128; i++) requireFrame(atlas, i % 16 * 64, i / 16 * 64, 64, 64);
+        int shell = 0;
+        for (int stage = 0; stage <= 3; stage++) {
+            for (int stored = cost(stage); stored <= CAPACITY; stored++) {
+                for (int f = 0; f < 6; f++, shell++) {
+                    requireFrame(atlas, shell % 16 * 64, 512 + shell / 16 * 40, 64, 40);
                 }
             }
-            require(shell == 28 * 6, "Six frames per affordable chamber state");
-            for (int i = 0; i < 6 * UNIT; i++) requireFrame(atlas, i * 16, 960, 16, 16);
-            for (int i = 0; i < 6; i++) requireFrame(atlas, i * 16, 976, 16, 32);
         }
+        require(shell == 28 * 6, "Six frames per affordable chamber state");
+        for (int i = 0; i < 6 * UNIT; i++) requireFrame(atlas, i * 16, 960, 16, 16);
+        for (int i = 0; i < 6; i++) requireFrame(atlas, i * 16, 976, 16, 32);
     }
 
     public static void main(String[] args) throws IOException {
         checkHeartlock();
+        checkEruption();
         for (int energy = 0; energy <= CAPACITY; energy++) {
             int previous = 0;
             for (int age = 0; age < 80; age++) {

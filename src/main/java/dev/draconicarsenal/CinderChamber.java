@@ -19,7 +19,7 @@ import static dev.draconicarsenal.CinderFlow.*;
 public final class CinderChamber {
     private static final String HEAT = "CinderHeat", EMBERS = "CinderEmbers";
     public static final String OPEN = "CinderFed", SHOT = "CinderShot", CLOSE = "CinderClaw", SUN = "CinderSun";
-    public static final String CHARGE = "CinderCharge";
+    public static final String CHARGE = "CinderCharge", HELD = "CinderSunHeld";
     public static final String HARVEST = "CinderHarvest", HARVEST_FROM = "CinderHarvestFrom";
     private CinderChamber() {}
 

@@ -4,7 +4,8 @@ package dev.draconicarsenal;
 public final class CinderFlow {
     public static final int UNIT = 4, CAPACITY = 3 * UNIT;
     public static final int SUN_GROWTH = 60, SUN_LIFE = SUN_GROWTH + 10, SUN_LIMIT = 8;
-    public static final int SUN_BURST = 10, EMBER_LIFE = 240;
+    public static final int SUN_BURST = 26, EMBER_LIFE = 240;
+    public static final int DROP = 8;
     public static final int FAN_LIMIT = 3, FAN_START = 2, FAN_HIT = 7;
     // -1 means idle. A press and release in the same tick is a valid first-tier shot.
     private static final int[] WINDUP = {0, 0, 9, 18};
@@ -42,6 +43,16 @@ public final class CinderFlow {
     }
 
     public static double growth(double ticks) { return Math.min(1, Math.max(0, ticks / SUN_GROWTH)); }
+    // Automatic closure winds up before the damage tick. A manual close keeps its instant hit
+    // and compresses any remaining motion into the next four ticks. Never rewind a partial fall.
+    public static double fallClock(double held, double closed) {
+        double start = Math.min(DROP, held - (SUN_LIFE - DROP));
+        if (closed < 0) return start;
+        double remaining = DROP - Math.max(start, 0);
+        double duration = Math.min(4, remaining);
+        if (closed >= duration) return DROP + closed - duration;
+        return DROP - remaining * (1 - closed / duration);
+    }
     public static double radius(double ticks) { return 2 + 6 * growth(ticks); }
     public static float collapseDamage(double ticks) { return (float)(28 + 12 * growth(ticks)); }
 }
