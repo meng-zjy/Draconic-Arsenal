@@ -5,6 +5,8 @@ import com.mojang.math.Axis;
 import dev.draconicarsenal.CinderFlow;
 import dev.draconicarsenal.DraconicArsenal;
 import juitar.gwrexpansions.client.GunSkillKeyHandler;
+import juitar.gwrexpansions.network.GWRENetwork;
+import juitar.gwrexpansions.network.GunSkillPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +28,9 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -36,6 +40,7 @@ import static dev.draconicarsenal.CinderChamber.*;
 
 @Mod.EventBusSubscriber(modid = DraconicArsenal.MOD_ID, value = Dist.CLIENT)
 public final class CinderHand implements IClientItemExtensions {
+    private static boolean watchingSkill, skillWasDown;
     private static final ResourceLocation[] CLAWS = {claw(0), claw(1), claw(2)};
     private static ResourceLocation claw(int n) {
         return ResourceLocation.fromNamespaceAndPath(DraconicArsenal.MOD_ID,"textures/gui/cinder_claw_"+n+".png");
@@ -64,6 +69,28 @@ public final class CinderHand implements IClientItemExtensions {
     private static int charging(ItemStack gun, long now) {
         long elapsed = age(gun,CHARGE,now);
         return elapsed < 72000 ? (int)elapsed : -1;
+    }
+
+    // GWRE 1.2.9 polls isDown at END. Only supply taps that began AND ended between polls.
+    // Drain stale clicks on equip so switching guns cannot turn a previous press into a shot.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void quickTap(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || mc.player.isSpectator()
+                || !mc.player.getMainHandItem().is(DraconicArsenal.CINDERMAW.get())) {
+            watchingSkill = false;
+            return;
+        }
+        var key = GunSkillKeyHandler.GUN_SKILL;
+        boolean down = key.isDown(), clicked = false;
+        while (key.consumeClick()) clicked = true;
+        if (watchingSkill && clicked && !skillWasDown && !down) {
+            GWRENetwork.CHANNEL.sendToServer(new GunSkillPacket(true));
+            GWRENetwork.CHANNEL.sendToServer(new GunSkillPacket(false));
+        }
+        watchingSkill = true;
+        skillWasDown = down;
     }
 
     // Held use repeats every four ticks. During R, even a no-op CONSUME would reset

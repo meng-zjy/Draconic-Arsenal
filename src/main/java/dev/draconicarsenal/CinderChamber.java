@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 import static dev.draconicarsenal.CinderFlow.*;
 
-/** Banked heat travels with the gun. A bounded queue holds uncollected impact positions. */
+/** Heat enters the chamber on hit. Only overflow remains at the impact positions. */
 public final class CinderChamber {
     private static final String HEAT = "CinderHeat", EMBERS = "CinderEmbers";
     public static final String OPEN = "CinderFed", SHOT = "CinderShot", CLOSE = "CinderClaw", SUN = "CinderSun";
@@ -64,23 +64,18 @@ public final class CinderChamber {
         return clamp(count);
     }
 
-    enum Intake { MANUAL, REFUND, HARVEST }
+    enum Intake { NORMAL, REFUND, HARVEST }
 
     static void collect(ServerPlayer player, ItemStack gun, int value, Vec3 at, Intake intake) {
         if (value <= 0 || gun.isEmpty()) return;
-        if (intake != Intake.MANUAL) {
-            int received = Math.min(CAPACITY - heat(gun), value);
-            if (received > 0) {
-                if (intake == Intake.HARVEST) {
-                    gun.getOrCreateTag().putLong(HARVEST,player.level().getGameTime());
-                    gun.getOrCreateTag().putInt(HARVEST_FROM,heat(gun));
-                }
-                change(gun, received);
-                CinderVolley.pull(player, at, intake);
-            }
-            value -= received;
-            if (value == 0) return;
+        int received = accepted(heat(gun), value);
+        if (received > 0) {
+            flash(gun, player.level().getGameTime());
+            change(gun, received);
+            CinderVolley.pull(player, at, intake);
         }
+        value -= received;
+        if (value == 0) return;
         var list = embers(gun);
         list.removeIf(entry -> !valid((CompoundTag)entry, player.level().getGameTime()));
         CompoundTag t = new CompoundTag();
@@ -103,34 +98,41 @@ public final class CinderChamber {
         gun.getOrCreateTag().put(EMBERS, list);
     }
 
-    static void swallow(ServerPlayer player, ItemStack gun) {
+    private static void flash(ItemStack gun, long now) {
+        if (age(gun, HARVEST, now) == 0) return;
+        gun.getOrCreateTag().putLong(HARVEST, now);
+        gun.getOrCreateTag().putInt(HARVEST_FROM, heat(gun));
+    }
+
+    static void refill(ServerPlayer player, ItemStack gun) {
+        if (heat(gun) == CAPACITY || !gun.hasTag() || !gun.getTag().contains(EMBERS)) return;
         ListTag list = embers(gun);
         long now = player.level().getGameTime();
-        int before = heat(gun);
         for (int i = 0; i < list.size() && heat(gun) < CAPACITY; i++) {
             var row = list.getCompound(i);
             if (!reachable(row, player)) continue;
-            int take = Math.min(row.getInt("Value"), CAPACITY - heat(gun));
+            int take = accepted(heat(gun), row.getInt("Value"));
+            flash(gun, now);
             change(gun, take);
-            CinderVolley.pull(player, position(row), Intake.MANUAL);
+            CinderVolley.pull(player, position(row), Intake.NORMAL);
             if (take == row.getInt("Value")) list.remove(i--);
             else row.putInt("Value", row.getInt("Value") - take);
         }
-        if (heat(gun) == before) return;
         if (list.isEmpty()) gun.removeTagKey(EMBERS);
-        gun.getOrCreateTag().putLong(OPEN, now);
-        CindermawItem.voice(player, "ignivorus_fire_breath_start", .65f, 1.25f);
     }
 
-    static void tick(ServerLevel level, ItemStack gun, boolean selected) {
+    static void tick(ServerLevel level, ItemStack gun, ServerPlayer holder) {
         if (!gun.hasTag() || !gun.getTag().contains(EMBERS)) return;
         long now = level.getGameTime();
+        // During Falling Sun leave room for the new hits that return through the lower arc.
+        if (holder != null && heat(gun) < CAPACITY && age(gun, SHOT, now) >= 7
+                && CinderVolley.current(holder) == null) refill(holder, gun);
         if (now % 8 != 0) return;
         ListTag list = embers(gun);
         for (int i = list.size()-1; i >= 0; i--) {
             CompoundTag t = list.getCompound(i);
             if (!valid(t, now)) list.remove(i);
-            else if (selected && level.dimension().location().toString().equals(t.getString("Dimension"))) {
+            else if (holder != null && level.dimension().location().toString().equals(t.getString("Dimension"))) {
                 var pos = position(t);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME,
                         pos.x,pos.y,pos.z,2,.12,.08,.12,.012);

@@ -52,7 +52,9 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
 
     @Override public void inventoryTick(ItemStack stack, Level world, Entity owner, int slot, boolean selected) {
         super.inventoryTick(stack, world, owner, slot, selected);
-        if (world instanceof ServerLevel server) CinderChamber.tick(server, stack, selected);
+        if (world instanceof ServerLevel server) {
+            CinderChamber.tick(server, stack, selected && owner instanceof ServerPlayer sp ? sp : null);
+        }
     }
 
     private static ItemStack ammo(Player p) {
@@ -99,11 +101,11 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
 
     @Override public boolean canUseGunSkill(ServerPlayer p, InteractionHand hand, ItemStack gun) {
         if (hand != InteractionHand.MAIN_HAND || p.getMainHandItem() != gun || !p.isAlive() || p.isSpectator()) return false;
-        // GWRE 1.2.9 checks this on release as well, even when the press collected the final ember.
+        // GWRE 1.2.9 checks this on release as well, including when a shot is queued.
         if (CinderTrigger.busy(p)) return true;
         var sun = CinderVolley.current(p);
         if (sun != null) return sun.canClose(gun);
-        return !p.isUsingItem() && (heat(gun) >= CinderFlow.UNIT || pending(gun,p) > 0);
+        return !p.isUsingItem() && heat(gun) + pending(gun,p) >= CinderFlow.UNIT;
     }
 
     @Override public void useGunSkill(ServerPlayer p, InteractionHand hand, ItemStack gun) {
@@ -113,7 +115,13 @@ public final class CindermawItem extends GunItem implements GunSkillItem {
             sun.close();
             return;
         }
-        swallow(p,gun);
+        // A quick follow-up can arrive before the automatic overflow return.
+        int before = heat(gun);
+        refill(p,gun);
+        if (heat(gun) > before) {
+            gun.getOrCreateTag().putLong(OPEN, p.level().getGameTime());
+            voice(p, "ignivorus_fire_breath_start", .65f, 1.25f);
+        }
         if (heat(gun) >= CinderFlow.UNIT && (p.getAbilities().instabuild || !ammo(p).isEmpty()))
             CinderTrigger.press(p,gun);
     }

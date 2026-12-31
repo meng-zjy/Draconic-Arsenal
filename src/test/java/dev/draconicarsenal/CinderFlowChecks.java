@@ -44,18 +44,26 @@ public final class CinderFlowChecks {
     public static void main(String[] args) throws IOException {
         checkHeartlock();
         for (int energy = 0; energy <= CAPACITY; energy++) {
-            int sounds = 0;
+            int previous = 0;
             for (int age = 0; age < 80; age++) {
                 int stage = tier(age, energy);
                 require(cost(stage) <= energy, "overdraw");
-                if (clicks(age, energy)) sounds++;
-                require(sounds == stage, "one cue for each accessible charge");
+                require(stage >= previous && stage <= previous + 1, "select tiers in order");
+                previous = stage;
             }
-            require(sounds == energy / UNIT, "stop at affordable tier");
+            require(previous == energy / UNIT, "stop at affordable tier");
         }
-        require(tier(4,12)==0 && tier(5,12)==1 && tier(13,12)==2 && tier(23,12)==3, "windups");
-        require(tier(-1,12)==0 && tier(3,8)==0 && tier(4,4)==0, "idle and R taps do not spend heat");
-        require(tier(22,8)==2 && tier(35,8)==2 && tier(35,12)==3, "held R respects stored heat");
+        require(tier(-1,12)==0 && tier(0,12)==1 && tier(8,12)==1, "idle, same-tick tap and short press");
+        require(tier(9,12)==2 && tier(17,12)==2 && tier(18,12)==3, "0.45 and 0.9 second thresholds");
+        require(tier(0,3)==0 && tier(35,3)==0 && tier(35,7)==1 && tier(35,11)==2,
+                "held R respects stored heat");
+        for (int heat=0; heat<=CAPACITY; heat++) {
+            for (int incoming=0; incoming<=CAPACITY; incoming++) {
+                int gain = accepted(heat,incoming);
+                require(heat+gain==Math.min(heat+incoming,CAPACITY), "automatic return fills available space");
+                require(incoming-gain==Math.max(0,heat+incoming-CAPACITY), "only overflow remains outside");
+            }
+        }
         require(pellets(1)==5 && direct(1)==20 && direct(0)==15, "fang count and damage");
         require(FAN_LIMIT==3 && fanProgress(1)==0 && fanProgress(4.5)==.5 && fanProgress(7)==1,
                 "rear fragments follow the bite, arriving at the damage tick");

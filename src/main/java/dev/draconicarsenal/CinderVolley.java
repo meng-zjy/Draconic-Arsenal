@@ -107,7 +107,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
 
     static void pull(ServerPlayer player, Vec3 from, Intake intake) {
         int type = switch (intake) {
-            case MANUAL -> RECALL;
+            case NORMAL -> RECALL;
             case REFUND -> REFUND;
             case HARVEST -> HARVEST;
         };
@@ -244,7 +244,7 @@ public final class CinderVolley extends Entity implements IEntityAdditionalSpawn
             if (desired > earned && !gun.isEmpty() && shooter.getInventory().items.contains(gun)) {
                 var sun = current(shooter);
                 boolean harvest = tier == 0 && sun != null && sun.canClose(gun);
-                Intake intake = harvest ? Intake.HARVEST : tier == 2 ? Intake.REFUND : Intake.MANUAL;
+                Intake intake = harvest ? Intake.HARVEST : tier == 2 ? Intake.REFUND : Intake.NORMAL;
                 CinderChamber.collect(shooter,gun,desired-earned,center,intake);
                 earned = desired;
             }

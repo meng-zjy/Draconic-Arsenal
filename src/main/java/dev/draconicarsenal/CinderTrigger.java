@@ -23,6 +23,7 @@ public final class CinderTrigger {
     private final int slot;
     private final long start;
     private int queued;
+    private int announced;
 
     private CinderTrigger(ServerPlayer p, ItemStack gun) {
         this.gun = gun;
@@ -36,6 +37,16 @@ public final class CinderTrigger {
         var trigger = new CinderTrigger(p, gun);
         ACTIVE.put(p, trigger);
         gun.getOrCreateTag().putLong(CHARGE, trigger.start);
+        trigger.announce(p);
+    }
+
+    private void announce(ServerPlayer p) {
+        int tier = CinderFlow.tier(held(p), heat(gun));
+        if (tier <= announced) return;
+        announced = tier;
+        CindermawItem.voice(p, "ignivorus_level" + tier + "_charge", .42f, 1.28f);
+        p.level().playSound(null,p.blockPosition(),SoundEvents.CROSSBOW_LOADING_MIDDLE,
+                SoundSource.PLAYERS,.8f,.7f+.23f*tier);
     }
 
     private int held(ServerPlayer p) { return (int)(p.level().getGameTime() - start); }
@@ -81,12 +92,7 @@ public final class CinderTrigger {
         } else if (trigger.queued != 0) {
             trigger.tryFire(p);
         } else {
-            int held = trigger.held(p), stored = heat(trigger.gun);
-            if (!CinderFlow.clicks(held,stored)) return;
-            int tier = CinderFlow.tier(held,stored);
-            CindermawItem.voice(p, "ignivorus_level" + tier + "_charge", .42f, 1.28f);
-            p.level().playSound(null,p.blockPosition(),SoundEvents.CROSSBOW_LOADING_MIDDLE,
-                    SoundSource.PLAYERS,.8f,.7f+.23f*tier);
+            trigger.announce(p);
         }
     }
 

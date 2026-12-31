@@ -6,7 +6,8 @@ public final class CinderFlow {
     public static final int SUN_GROWTH = 60, SUN_LIFE = SUN_GROWTH + 10, SUN_LIMIT = 8;
     public static final int SUN_BURST = 10, EMBER_LIFE = 240;
     public static final int FAN_LIMIT = 3, FAN_START = 2, FAN_HIT = 7;
-    private static final int[] WINDUP = {0, 5, 13, 23};
+    // -1 means idle. A press and release in the same tick is a valid first-tier shot.
+    private static final int[] WINDUP = {0, 0, 9, 18};
     private static final float[] DIRECT = {15, 20, 38, 20};
 
     private CinderFlow() {}
@@ -15,10 +16,6 @@ public final class CinderFlow {
         int tier = 0;
         while (tier < 3 && stored >= cost(tier + 1) && held >= WINDUP[tier + 1]) tier++;
         return tier;
-    }
-
-    public static boolean clicks(int held, int stored) {
-        return tier(held, stored) > tier(held - 1, stored);
     }
 
     public static double fanProgress(double age) {
@@ -39,6 +36,10 @@ public final class CinderFlow {
     }
 
     public static int clamp(int heat) { return Math.max(0, Math.min(CAPACITY, heat)); }
+
+    public static int accepted(int stored, int incoming) {
+        return Math.min(CAPACITY - clamp(stored), Math.max(0, incoming));
+    }
 
     public static double growth(double ticks) { return Math.min(1, Math.max(0, ticks / SUN_GROWTH)); }
     public static double radius(double ticks) { return 2 + 6 * growth(ticks); }
