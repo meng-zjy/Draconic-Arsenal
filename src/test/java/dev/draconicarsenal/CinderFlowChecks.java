@@ -1,5 +1,9 @@
 package dev.draconicarsenal;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+
 import static dev.draconicarsenal.CinderFlow.*;
 
 public final class CinderFlowChecks {
@@ -7,7 +11,38 @@ public final class CinderFlowChecks {
         if (!ok) throw new AssertionError(rule);
     }
 
-    public static void main(String[] args) {
+    private static void requireFrame(BufferedImage image, int x, int y, int w, int h) {
+        for (int v = y; v < y + h; v++) {
+            for (int u = x; u < x + w; u++) {
+                if ((image.getRGB(u, v) >>> 24) != 0) return;
+            }
+        }
+        throw new AssertionError("Empty heartlock frame at " + x + ", " + y);
+    }
+
+    private static void checkHeartlock() throws IOException {
+        try (var input = CinderFlowChecks.class.getResourceAsStream(
+                "/assets/draconic_arsenal/textures/gui/cinder_heartlock.png")) {
+            require(input != null, "Missing heartlock texture");
+            var atlas = ImageIO.read(input);
+            require(atlas.getWidth() == 1024 && atlas.getHeight() == 1024, "Heartlock atlas dimensions");
+            for (int i = 0; i < 128; i++) requireFrame(atlas, i % 16 * 64, i / 16 * 64, 64, 64);
+            int shell = 0;
+            for (int stage = 0; stage <= 3; stage++) {
+                for (int stored = cost(stage); stored <= CAPACITY; stored++) {
+                    for (int f = 0; f < 6; f++, shell++) {
+                        requireFrame(atlas, shell % 16 * 64, 512 + shell / 16 * 40, 64, 40);
+                    }
+                }
+            }
+            require(shell == 28 * 6, "Six frames per affordable chamber state");
+            for (int i = 0; i < 6 * UNIT; i++) requireFrame(atlas, i * 16, 960, 16, 16);
+            for (int i = 0; i < 6; i++) requireFrame(atlas, i * 16, 976, 16, 32);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        checkHeartlock();
         for (int energy = 0; energy <= CAPACITY; energy++) {
             int sounds = 0;
             for (int age = 0; age < 80; age++) {

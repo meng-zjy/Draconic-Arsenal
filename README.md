@@ -6,17 +6,21 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 
 [首次克隆与启动](#在-idea-中启动) · [前置模组版本](#固定版本) · [构建命令](#命令行备用入口)
 
-## 焰颚 0.3.2 试玩版
+## 焰颚 0.3.3 试玩版
 
-[三焰实录 · 自动与提前合爪](docs/cindermaw-0.3.2.mp4) · [右键和 R 同按慢放，左旧右新](docs/cindermaw-032-trigger-ab.mp4) · [四阶段实机截图](docs/cindermaw-032-live.png)
+[心膛原声实录 · 昼夜换手](docs/cindermaw-0.3.3.mp4) · [五个状态的实机特写](docs/cindermaw-033-live.png) · [像素动画稿](docs/cindermaw-033-heartlock-final.gif) · [定稿细节](docs/cindermaw-033-heartlock-final.png)
+
+[0.3.2 三焰实录 · 自动与提前合爪](docs/cindermaw-0.3.2.mp4) · [右键和 R 同按慢放，左旧右新](docs/cindermaw-032-trigger-ab.mp4) · [四阶段实机截图](docs/cindermaw-032-live.png)
 
 [0.3.1 原速实录](docs/cindermaw-0.3.1.mp4) · [普攻、一焰和二焰慢放](docs/cindermaw-031-slow.mp4) · [实机特写](docs/cindermaw-031-live.png) · [旧版实录](docs/cindermaw-0.3.0.mp4)
 
 在创造栏的「群龙军械」或「战斗」里取出**焰颚**和**噬焰霰弹**。主手持枪，**按住右键连续普攻**。即使三格全满，松开右键也不会花焰。每枪消耗一枚霰弹。
 
-**点按 R 收火**　侧边细条表示可以收回的余焰。轻点 GWRE 枪技键（默认 R），把余焰吸进弹膛。可以随时补火，零头会保留。
+**心膛**　持枪时看屏幕右侧，左手持枪时看左侧。弹壳下方的小火星表示能收回的余焰，壳内的火苗表示已存焰能。底边变成金色就攒够了一焰。三焰命中后，上方的龙心和护爪随熔日一起展开。合爪时龙心收拢，刚收回的焰能仍留在弹膛里。
 
-**长按 R 蓄力，松开 R 开火**　按下时先收火。看准星下方亮了几点，松开 R 打出对应的一枪。右键可以全程按住，蓄力时普攻暂停，技能打完会恢复。上一枪仍在冷却时，松开 R 会记住选中的档位，冷却一结束就发射。切枪可取消。熔日在场时按 R 只合爪。
+**点按 R 收火**　轻点 GWRE 枪技键（默认 R），把余焰吸进弹膛。可以随时补火，零头会保留。
+
+**长按 R 蓄力，松开 R 开火**　按下时先收火。伸出几枚弹壳，准星下就亮几点，松开 R 打出对应的一枪。右键可以全程按住，蓄力时普攻暂停，技能打完会恢复。上一枪仍在冷却时，松开 R 会记住选中的档位，冷却一结束就发射。切枪可取消。熔日在场时按 R 只合爪。
 
 | 招式 | 操作 | 试玩版基础伤害 | 用法 |
 | --- | --- | --- | --- |
@@ -38,6 +42,8 @@ Minecraft 1.20.1 · Forge 47.4.20 · JDK 17
 **制作与验证**　枪身和束箍的造型参考了 [Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun) 和 [Steampunk Quad Shotgun](https://opengameart.org/content/steampunk-quad-shotgun)。弹芯断尾和火焰展开节奏参考了 [Fireball Spritesheet](https://opengameart.org/content/fireball-spritesheet) 和 [Fire Spell Explosion](https://opengameart.org/content/fire-spell-explosion)。熔日两侧的卷焰和火核分层参考了 [Fire Wrath](https://opengameart.org/content/fire-wrath-magic-effect)。本项目手绘贴图，音效暂时调用群龙的噬焰龙和原版声音事件。
 
 构建时运行 `checkCinderFlow` 和 `checkStormFlow`。独立 Forge 测试服已验证空弹、切枪、打空、石墙、重复收火、二焰返还、按合爪瞬间位置结算、自动合爪及八只上限。实录用生存模式和高血量训练目标，尚未实测多人服压力和不同 Boss 的数值平衡。
+
+0.3.3 在独立单人客户端中检查了左右手、昼夜、第一和第三人称、界面缩放 2 和 3、状态图标和隐藏界面。构建时检查心膛图集中的 128 帧龙心、28 种弹膛状态各 6 帧，以及余焰和回火动画。与 0.3.2 相比，战斗规则、左下角龙爪和场地特效保持原样。
 
 ## 殷雷之息 0.2.25 试玩版
 
@@ -185,7 +191,7 @@ Set-Location Draconic-Arsenal
 - 依赖声明和模组信息：`src/main/resources/META-INF/mods.toml`。
 - 自己的纹理、模型、语言文件放在 `src/main/resources/assets/draconic_arsenal/` 下。
 - 自己的合成配方、标签等放在 `src/main/resources/data/draconic_arsenal/` 下。
-- 构建产物为 `build/libs/draconic_arsenal-0.3.2.jar`。
+- 构建产物为 `build/libs/draconic_arsenal-0.3.3.jar`。
 - GWRE 参考源码：`reference/GWRE/`，它不属于本模组的编译源目录。
 
 在开发客户端中新建允许作弊的测试世界，使用创造模式查看群龙物品和实体；需要观察实际战斗时切换生存模式。以当前安装版本的游戏内容为准，旧版百科的召唤命令和内容可能已经变化。

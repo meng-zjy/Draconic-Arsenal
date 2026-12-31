@@ -152,36 +152,9 @@ public final class CinderHand implements IClientItemExtensions {
         boolean left = p.getMainArm()==HumanoidArm.LEFT;
         GuiGraphics g = event.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
-        int stored = heat(gun), waiting = pending(gun,p);
+        int stored = heat(gun);
         int tier = CinderFlow.tier(charging(gun,now),stored);
-        int x = left?12:w-24;
-        long arrival = age(gun,HARVEST,now);
-        int previous = arrival<14 ? gun.getTag().getInt(HARVEST_FROM) : stored;
-        for (int i=0; i<3; i++) {
-            int y = h/2+12-i*15;
-            int filled = Mth.clamp(stored-4*i,0,4);
-            int ready = Mth.clamp(waiting-4*i,0,4);
-            g.fill(x-2,y-1,x+12,y+12,0xff2d1a20);
-            g.fill(x,y-3,x+10,y+13,0xff2d1a20);
-            g.fill(x-1,y,x+11,y+11,i<tier?0xffffda80:0xff855044);
-            g.fill(x+1,y-2,x+9,y+12,0xff493036);
-            g.fill(x+2,y+9-2*filled,x+8,y+9,0xffed5819);
-            if (filled>0) g.fill(x+3,y+10-2*filled,x+6,y+9,filled==4?0xffffdb6a:0xffff9828);
-            // Flash only the chambers that actually received heat, as the stream reaches the bore.
-            if (arrival>=6 && arrival<14 && previous<(i+1)*CinderFlow.UNIT && stored>i*CinderFlow.UNIT) {
-                int bright=arrival<10?0xfffff2a6:0xffff942d;
-                g.fill(x-1,y-1,x+11,y+1,bright);
-                g.fill(x-1,y+10,x+11,y+12,bright);
-                g.fill(x+2,y+9-2*filled,x+8,y+9,bright);
-                int spark = (int)(arrival-6);
-                int u = left?x+14+spark:x-7-spark;
-                g.fill(u,y+6-spark,u+3,y+9-spark,bright);
-            }
-            if (ready>0) {
-                int ember = left?x+13:x-5;
-                g.fill(ember,y+9-2*ready,ember+2,y+9,now%8<4?0xfffc8531:0xffffce64);
-            }
-        }
+        CinderMeter.render(g, p, gun, left, stored, tier, now, event.getPartialTick());
         if (tier>0) for (int i=0;i<tier;i++) {
             int u=w/2-2-(tier-1)*3+i*6;
             g.fill(u,h/2+10,u+4,h/2+12,0xffffba51);
